@@ -1,0 +1,1827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Projection of Cut Sections of Solids — 2D/3D Engineering Graphics</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Three.js & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-mono-num { font-family: 'JetBrains Mono', monospace; }
+    /* Custom sleek range sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.3);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+    /* Resizer divider */
+    .resizer-h {
+      width: 8px;
+      cursor: col-resize;
+      background: #e2e8f0;
+      transition: background 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+    .resizer-h:hover, .resizer-h.active { background: #3b82f6; }
+    .resizer-v {
+      height: 8px;
+      cursor: row-resize;
+      background: #e2e8f0;
+      transition: background 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+    .resizer-v:hover, .resizer-v.active { background: #3b82f6; }
+    /* Subtle scrollbar for compact dock */
+    .dock-scroll::-webkit-scrollbar { height: 5px; width: 5px; }
+    .dock-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    canvas { display: block; touch-action: none; }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden select-none">
+
+  <!-- ==================== TOP SLIM HEADER ==================== -->
+  <header class="h-12 bg-white border-b border-slate-200 px-3 flex items-center justify-between gap-2 shrink-0 z-30 shadow-sm">
+    <div class="flex items-center gap-2 min-w-0">
+      <div class="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-xs shadow-sm shrink-0">
+        EG
+      </div>
+      <div class="truncate">
+        <h1 class="text-xs sm:text-sm font-bold text-slate-800 truncate leading-tight">
+          Cut Sections of Solids
+        </h1>
+        <p class="text-[10px] text-slate-500 hidden sm:block leading-tight">
+          First-Angle Orthographic Projection &amp; 3D Interactive Simulation
+        </p>
+      </div>
+    </div>
+
+    <!-- Center View Mode Toggle -->
+    <div class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 shrink-0">
+      <button id="btnViewSplit" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-blue-600 shadow-sm transition">Split</button>
+      <button id="btnView2D" class="px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition">2D</button>
+      <button id="btnView3D" class="px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition">3D</button>
+    </div>
+
+    <!-- Right Actions -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="btnExportPNG" title="Export 2D Orthographic Drawing as PNG"
+        class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-medium shadow-sm transition active:scale-95">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+        </svg>
+        <span class="hidden sm:inline">Export 2D PNG</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN WORKSPACE (SPLIT 2D / 3D) ==================== -->
+  <main id="workspace" class="flex-1 flex flex-col md:flex-row min-h-0 relative overflow-hidden bg-slate-200">
+
+    <!-- LEFT / TOP PANE: 2D ORTHOGRAPHIC CANVAS -->
+    <section id="pane2D" class="relative bg-white flex flex-col min-w-0 min-h-0 overflow-hidden" style="flex: 1 1 52%;">
+      <!-- Top-left floating badge -->
+      <div class="absolute top-2.5 left-2.5 z-10 pointer-events-none flex flex-wrap items-center gap-1.5">
+        <span class="px-2 py-0.5 rounded-md bg-white/90 backdrop-blur border border-slate-200 text-[11px] font-semibold text-slate-700 shadow-sm">
+          2D First-Angle Projection
+        </span>
+        <span id="stepBadge2D" class="px-2 py-0.5 rounded-md bg-blue-50/95 backdrop-blur border border-blue-200 text-[11px] font-semibold text-blue-700 shadow-sm">
+          Step 6/6: True Shape
+        </span>
+      </div>
+
+      <!-- Top-right 2D Zoom/Reset Controls -->
+      <div class="absolute top-2.5 right-2.5 z-10 flex items-center gap-1 bg-white/90 backdrop-blur p-1 rounded-lg border border-slate-200 shadow-sm">
+        <button id="btn2DZoomIn" title="Zoom In" class="w-7 h-7 rounded-md hover:bg-slate-100 flex items-center justify-center text-slate-700 font-bold text-sm transition">+</button>
+        <button id="btn2DZoomOut" title="Zoom Out" class="w-7 h-7 rounded-md hover:bg-slate-100 flex items-center justify-center text-slate-700 font-bold text-sm transition">−</button>
+        <button id="btn2DReset" title="Reset 2D View" class="px-2 h-7 rounded-md hover:bg-slate-100 flex items-center justify-center text-slate-700 text-[11px] font-semibold transition">Fit</button>
+      </div>
+
+      <!-- 2D Canvas -->
+      <canvas id="canvas2D" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+    </section>
+
+    <!-- DRAGGABLE RESIZER -->
+    <div id="resizer" class="resizer-v md:resizer-h" title="Drag to resize panes">
+      <div class="w-8 h-1 md:w-1 md:h-8 rounded-full bg-slate-400"></div>
+    </div>
+
+    <!-- RIGHT / BOTTOM PANE: 3D INTERACTIVE VIEWPORT -->
+    <section id="pane3D" class="relative bg-slate-50 flex flex-col min-w-0 min-h-0 overflow-hidden" style="flex: 1 1 48%;">
+      <!-- Top-left badge -->
+      <div class="absolute top-2.5 left-2.5 z-10 pointer-events-none">
+        <span class="px-2 py-0.5 rounded-md bg-white/90 backdrop-blur border border-slate-200 text-[11px] font-semibold text-slate-700 shadow-sm">
+          3D Interactive Solid
+        </span>
+      </div>
+
+      <!-- Top-right 3D Camera Presets -->
+      <div class="absolute top-2.5 right-2.5 z-10 flex items-center gap-1 bg-white/90 backdrop-blur p-1 rounded-lg border border-slate-200 shadow-sm">
+        <button id="btnCamIso" class="px-2 h-7 rounded-md hover:bg-slate-100 text-[11px] font-semibold text-slate-700 transition">Iso</button>
+        <button id="btnCamFront" class="px-2 h-7 rounded-md hover:bg-slate-100 text-[11px] font-semibold text-slate-700 transition">VP</button>
+        <button id="btnCamTop" class="px-2 h-7 rounded-md hover:bg-slate-100 text-[11px] font-semibold text-slate-700 transition">HP</button>
+        <button id="btnCamReset" title="Reset Camera" class="px-2 h-7 rounded-md bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-700 transition">Reset</button>
+      </div>
+
+      <!-- 3D Container -->
+      <div id="container3D" class="w-full h-full relative"></div>
+    </section>
+  </main>
+
+  <!-- ==================== COMPACT COLLAPSIBLE BOTTOM CONTROL BAR ==================== -->
+  <footer id="bottomDock" class="bg-white border-t border-slate-200 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] shrink-0 z-30 transition-all">
+    <!-- Tab Header Row -->
+    <div class="flex items-center justify-between px-2.5 py-1.5 border-b border-slate-100 bg-slate-50/80">
+      <div class="flex items-center gap-1 overflow-x-auto dock-scroll">
+        <button data-tab="solid" class="dock-tab px-3 py-1 rounded-md text-xs font-semibold bg-blue-600 text-white shadow-sm transition whitespace-nowrap">Solid</button>
+        <button data-tab="section" class="dock-tab px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-200/70 transition whitespace-nowrap">Section Plane</button>
+        <button data-tab="steps" class="dock-tab px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-200/70 transition whitespace-nowrap">Steps (1–6)</button>
+        <button data-tab="display" class="dock-tab px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-200/70 transition whitespace-nowrap">Display</button>
+      </div>
+      <button id="btnToggleDock" title="Collapse / Expand Controls"
+        class="ml-2 px-2 py-1 rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-200/80 flex items-center gap-1 shrink-0 transition">
+        <span id="dockToggleText" class="hidden sm:inline">Hide</span>
+        <svg id="dockToggleIcon" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Tab Panels Container -->
+    <div id="dockBody" class="px-3 py-2.5 max-h-44 overflow-y-auto dock-scroll bg-white">
+
+      <!-- TAB 1: SOLID -->
+      <div id="tab-solid" class="tab-panel grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-center">
+        <!-- Solid Type -->
+        <div class="flex flex-col gap-1">
+          <label class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Solid Type</label>
+          <select id="selSolidType" class="w-full h-8 px-2.5 rounded-lg border border-slate-300 bg-slate-50 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="square_prism">Square Prism</option>
+            <option value="hex_prism">Hexagonal Prism</option>
+            <option value="square_pyramid" selected>Square Pyramid</option>
+            <option value="hex_pyramid">Hexagonal Pyramid</option>
+            <option value="cylinder">Cylinder (12 Gen.)</option>
+            <option value="cone">Cone (12 Gen.)</option>
+          </select>
+        </div>
+
+        <!-- Base Side / Diameter -->
+        <div class="flex flex-col gap-1">
+          <div class="flex justify-between items-center">
+            <label id="lblBaseSize" class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Base Side (mm)</label>
+            <input id="numBaseSize" type="number" min="20" max="80" step="1" value="40"
+              class="w-14 h-6 px-1.5 text-right font-mono-num text-xs font-semibold rounded border border-slate-300 bg-slate-50 text-slate-800" />
+          </div>
+          <input id="rngBaseSize" type="range" min="20" max="80" step="1" value="40" class="w-full" />
+        </div>
+
+        <!-- Axis Height -->
+        <div class="flex flex-col gap-1">
+          <div class="flex justify-between items-center">
+            <label class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Axis Height (mm)</label>
+            <input id="numHeight" type="number" min="40" max="120" step="1" value="70"
+              class="w-14 h-6 px-1.5 text-right font-mono-num text-xs font-semibold rounded border border-slate-300 bg-slate-50 text-slate-800" />
+          </div>
+          <input id="rngHeight" type="range" min="40" max="120" step="1" value="70" class="w-full" />
+        </div>
+
+        <!-- Base Rotation Angle -->
+        <div class="flex flex-col gap-1">
+          <div class="flex justify-between items-center">
+            <label class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Base Rot. to VP (°)</label>
+            <div class="flex items-center gap-1">
+              <button id="btnRotEdgeVP" class="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-slate-100 hover:bg-blue-100 text-slate-700 border border-slate-200 transition">Edge || VP</button>
+              <button id="btnRotEqual" class="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-slate-100 hover:bg-blue-100 text-slate-700 border border-slate-200 transition">Equal</button>
+              <input id="numRotAngle" type="number" min="0" max="90" step="1" value="0"
+                class="w-12 h-6 px-1 text-right font-mono-num text-xs font-semibold rounded border border-slate-300 bg-slate-50 text-slate-800" />
+            </div>
+          </div>
+          <input id="rngRotAngle" type="range" min="0" max="90" step="1" value="0" class="w-full" />
+        </div>
+      </div>
+
+      <!-- TAB 2: SECTION PLANE -->
+      <div id="tab-section" class="tab-panel hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-center">
+        <!-- Cut Angle Theta -->
+        <div class="flex flex-col gap-1">
+          <div class="flex justify-between items-center">
+            <label class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Angle θ to HP (°)</label>
+            <input id="numCutAngle" type="number" min="0" max="75" step="1" value="45"
+              class="w-14 h-6 px-1.5 text-right font-mono-num text-xs font-semibold rounded border border-slate-300 bg-slate-50 text-slate-800" />
+          </div>
+          <input id="rngCutAngle" type="range" min="0" max="75" step="1" value="45" class="w-full" />
+        </div>
+
+        <!-- Cut Height z_c -->
+        <div class="flex flex-col gap-1">
+          <div class="flex justify-between items-center">
+            <label class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Cut Height z_c (mm)</label>
+            <input id="numCutHeight" type="number" min="5" max="70" step="1" value="35"
+              class="w-14 h-6 px-1.5 text-right font-mono-num text-xs font-semibold rounded border border-slate-300 bg-slate-50 text-slate-800" />
+          </div>
+          <input id="rngCutHeight" type="range" min="5" max="70" step="1" value="35" class="w-full" />
+        </div>
+
+        <!-- Explode / Lift Cut Piece -->
+        <div class="flex flex-col gap-1">
+          <div class="flex justify-between items-center">
+            <label class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Explode / Lift (mm)</label>
+            <span id="valExplode" class="font-mono-num text-xs font-semibold text-blue-600">0 mm</span>
+          </div>
+          <input id="rngExplode" type="range" min="0" max="55" step="1" value="0" class="w-full" />
+        </div>
+
+        <!-- Removed Piece Opacity -->
+        <div class="flex flex-col gap-1">
+          <div class="flex justify-between items-center">
+            <label class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Removed Opacity</label>
+            <span id="valRemovedOp" class="font-mono-num text-xs font-semibold text-slate-700">25%</span>
+          </div>
+          <input id="rngRemovedOp" type="range" min="0" max="100" step="1" value="25" class="w-full" />
+        </div>
+
+        <!-- Retained Solid Opacity -->
+        <div class="flex flex-col gap-1">
+          <div class="flex justify-between items-center">
+            <label class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Solid Opacity</label>
+            <span id="valSolidOp" class="font-mono-num text-xs font-semibold text-slate-700">95%</span>
+          </div>
+          <input id="rngSolidOp" type="range" min="10" max="100" step="1" value="95" class="w-full" />
+        </div>
+      </div>
+
+      <!-- TAB 3: STEPS (1-6) -->
+      <div id="tab-steps" class="tab-panel hidden flex flex-col gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <button id="btnStepPrev" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">◀ Prev</button>
+            <button id="btnStepPlay" class="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-xs font-semibold text-white shadow-sm transition">▶ Play</button>
+            <button id="btnStepNext" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">Next ▶</button>
+          </div>
+          <div class="flex items-center gap-1">
+            <button data-step="1" class="step-pill w-7 h-7 rounded-lg text-xs font-bold border transition">1</button>
+            <button data-step="2" class="step-pill w-7 h-7 rounded-lg text-xs font-bold border transition">2</button>
+            <button data-step="3" class="step-pill w-7 h-7 rounded-lg text-xs font-bold border transition">3</button>
+            <button data-step="4" class="step-pill w-7 h-7 rounded-lg text-xs font-bold border transition">4</button>
+            <button data-step="5" class="step-pill w-7 h-7 rounded-lg text-xs font-bold border transition">5</button>
+            <button data-step="6" class="step-pill w-7 h-7 rounded-lg text-xs font-bold border transition">6</button>
+          </div>
+          <p id="stepDescription" class="text-xs font-medium text-slate-700 bg-blue-50 border border-blue-100 px-2.5 py-1 rounded-lg flex-1 min-w-[200px]">
+            Step 6: Draw Auxiliary Line X1Y1 || VT &amp; Construct Hatched True Shape of Section
+          </p>
+        </div>
+      </div>
+
+      <!-- TAB 4: DISPLAY TOGGLES -->
+      <div id="tab-display" class="tab-panel hidden flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-slate-700">
+        <label class="flex items-center gap-1.5 cursor-pointer"><input id="chkProjectors" type="checkbox" checked class="rounded text-blue-600" /> 2D Projectors</label>
+        <label class="flex items-center gap-1.5 cursor-pointer"><input id="chkTrueShape" type="checkbox" checked class="rounded text-blue-600" /> True Shape</label>
+        <label class="flex items-center gap-1.5 cursor-pointer"><input id="chkLabels" type="checkbox" checked class="rounded text-blue-600" /> 2D Labels</label>
+        <label class="flex items-center gap-1.5 cursor-pointer"><input id="chkDimensions" type="checkbox" checked class="rounded text-blue-600" /> Dimensions</label>
+        <label class="flex items-center gap-1.5 cursor-pointer"><input id="chkHatching" type="checkbox" checked class="rounded text-blue-600" /> 45° Hatching</label>
+        <span class="text-slate-300 hidden sm:inline">|</span>
+        <label class="flex items-center gap-1.5 cursor-pointer"><input id="chk3DPlanes" type="checkbox" checked class="rounded text-blue-600" /> 3D HP/VP Planes</label>
+        <label class="flex items-center gap-1.5 cursor-pointer"><input id="chk3DProjectors" type="checkbox" class="rounded text-blue-600" /> 3D Projectors</label>
+        <label class="flex items-center gap-1.5 cursor-pointer"><input id="chk3DLabels" type="checkbox" checked class="rounded text-blue-600" /> 3D Labels</label>
+        <label class="flex items-center gap-1.5 cursor-pointer"><input id="chkHaptics" type="checkbox" checked class="rounded text-blue-600" /> Haptics</label>
+      </div>
+
+    </div>
+  </footer>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. APPLICATION STATE & CONSTANTS
+      // =========================================================================
+      const STEP_INFO = [
+        { short: 'XY & Top View', desc: 'Step 1: Draw XY Reference Line & Top View (Solid base resting on HP)' },
+        { short: 'Front View', desc: 'Step 2: Project Front View (Elevation resting on XY & Axis chain line)' },
+        { short: 'Section Plane VT', desc: 'Step 3: Draw Section Plane (VT) at angle θ to HP passing through axis height z_c' },
+        { short: 'Section Points', desc: 'Step 4: Locate Section Points (1\', 2\'...) on VT & project down to Top View (1, 2...)' },
+        { short: 'Sectional Top View', desc: 'Step 5: Draw Sectional Top View with 45° Hatching & darken retained Front View edges' },
+        { short: 'True Shape', desc: 'Step 6: Draw Auxiliary Line X1Y1 || VT & construct Hatched True Shape of Section' }
+      ];
+
+      // Distinct crisp colors for solid faces
+      const FACE_PALETTE = [
+        0x3b82f6, // blue
+        0x10b981, // emerald
+        0xf59e0b, // amber
+        0x8b5cf6, // violet
+        0x06b6d4, // cyan
+        0xec4899, // pink
+        0x6366f1, // indigo
+        0x14b8a6, // teal
+        0xf97316, // orange
+        0x84cc16, // lime
+        0x0ea5e9, // sky
+        0xa855f7  // purple
+      ];
+      const CUT_FACE_COLOR = 0xef4444; // Highlighted coral-red for cut section face
+
+      const state = {
+        solidType: 'square_pyramid',
+        baseSize: 40,     // mm (side for prism/pyramid, diameter for cylinder/cone)
+        height: 70,       // mm
+        rotAngle: 0,      // degrees (0 to 90)
+        cutAngle: 45,     // degrees (0 to 75)
+        cutHeight: 35,    // mm (5 to height)
+        explode: 0,       // mm (0 to 55)
+        removedOpacity: 0.25,
+        solidOpacity: 0.95,
+        step: 6,          // 1 to 6
+        isPlaying: false,
+        playTimer: null,
+        viewMode: 'split', // 'split' | '2d' | '3d'
+        dockCollapsed: false,
+        // Display toggles
+        showProjectors: true,
+        showTrueShape: true,
+        showLabels: true,
+        showDimensions: true,
+        showHatching: true,
+        show3DPlanes: true,
+        show3DProjectors: false,
+        show3DLabels: true,
+        haptics: true
+      };
+
+      // 2D Camera state (pan/zoom in world mm)
+      const cam2D = {
+        scale: 2.2,
+        offsetX: 0,
+        offsetY: 0,
+        isDragging: false,
+        lastX: 0,
+        lastY: 0,
+        pinchDist: 0,
+        initialized: false
+      };
+
+      // Computed geometry cache
+      let geomData = null;
+
+      function vibrate(ms = 10) {
+        if (state.haptics && navigator.vibrate) {
+          try { navigator.vibrate(ms); } catch (e) {}
+        }
+      }
+
+      // =========================================================================
+      // 2. EXACT 3D GEOMETRY & SUTHERLAND-HODGMAN CLIPPING ENGINE
+      // =========================================================================
+      const EPS = 1e-6;
+
+      function isCurvedSolid(type) {
+        return type === 'cylinder' || type === 'cone';
+      }
+      function isPyramidOrCone(type) {
+        return type === 'square_pyramid' || type === 'hex_pyramid' || type === 'cone';
+      }
+
+      /**
+       * Signed distance of 3D engineering point P(x, y, z) to cutting plane:
+       * Plane: z = z_c + x * tan(theta)
+       * Normal pointing UP (towards removed upper piece): n = (-sin(theta), 0, cos(theta))
+       * d(P) = (z - z_c)*cos(theta) - x*sin(theta)
+       */
+      function planeDist(p, zc, thetaRad) {
+        return (p.z - zc) * Math.cos(thetaRad) - p.x * Math.sin(thetaRad);
+      }
+
+      /**
+       * Sutherland-Hodgman polygon clipping against half-space:
+       * keepLower = true  => keep d(P) <= 0 (Retained Lower Piece)
+       * keepLower = false => keep d(P) >= 0 (Removed Upper Piece)
+       */
+      function clipPolygon(verts, zc, thetaRad, keepLower) {
+        const out = [];
+        const n = verts.length;
+        if (n === 0) return out;
+
+        const isInside = (d) => keepLower ? (d <= EPS) : (d >= -EPS);
+
+        for (let i = 0; i < n; i++) {
+          const A = verts[i];
+          const B = verts[(i + 1) % n];
+          const dA = planeDist(A, zc, thetaRad);
+          const dB = planeDist(B, zc, thetaRad);
+          const inA = isInside(dA);
+          const inB = isInside(dB);
+
+          if (inA && inB) {
+            out.push(B);
+          } else if (inA && !inB) {
+            const denom = dA - dB;
+            if (Math.abs(denom) > EPS) {
+              const t = dA / denom;
+              out.push({
+                x: A.x + t * (B.x - A.x),
+                y: A.y + t * (B.y - A.y),
+                z: A.z + t * (B.z - A.z)
+              });
+            }
+          } else if (!inA && inB) {
+            const denom = dA - dB;
+            if (Math.abs(denom) > EPS) {
+              const t = dA / denom;
+              out.push({
+                x: A.x + t * (B.x - A.x),
+                y: A.y + t * (B.y - A.y),
+                z: A.z + t * (B.z - A.z)
+              });
+            }
+            out.push(B);
+          }
+        }
+
+        // Remove near-duplicate consecutive vertices
+        const cleaned = [];
+        for (let i = 0; i < out.length; i++) {
+          const p = out[i];
+          const prev = cleaned[cleaned.length - 1];
+          if (!prev || Math.hypot(p.x - prev.x, p.y - prev.y, p.z - prev.z) > 1e-4) {
+            cleaned.push(p);
+          }
+        }
+        if (cleaned.length > 1) {
+          const first = cleaned[0], last = cleaned[cleaned.length - 1];
+          if (Math.hypot(first.x - last.x, first.y - last.y, first.z - last.z) <= 1e-4) {
+            cleaned.pop();
+          }
+        }
+        return cleaned.length >= 3 ? cleaned : [];
+      }
+
+      /**
+       * Build solid geometry, clip against section plane, and compute all 2D/3D data.
+       */
+      function computeGeometry() {
+        const type = state.solidType;
+        const size = state.baseSize;
+        const H = state.height;
+        const rotRad = (state.rotAngle * Math.PI) / 180;
+        const thetaRad = (state.cutAngle * Math.PI) / 180;
+        const zc = Math.min(Math.max(state.cutHeight, 5), H);
+
+        let N = 4;
+        let R = size / Math.SQRT2;
+        let baseOffsetAngle = Math.PI / 4; // 45 deg so rot=0 gives edge || VP
+
+        if (type === 'hex_prism' || type === 'hex_pyramid') {
+          N = 6;
+          R = size;
+          baseOffsetAngle = 0; // rot=0 gives top/bottom edges || VP
+        } else if (type === 'cylinder' || type === 'cone') {
+          N = 12;
+          R = size / 2;
+          baseOffsetAngle = 0;
+        }
+
+        // Axis center in front of VP (y0)
+        const y0 = R + 24;
+
+        // Generate base vertices (counter-clockwise in XY top view, starting from right/front)
+        const baseVerts = [];
+        const topVerts = [];
+        const labels = 'abcdefghijkl'.split('');
+
+        for (let i = 0; i < N; i++) {
+          const ang = baseOffsetAngle + rotRad + (i * 2 * Math.PI) / N;
+          const x = R * Math.cos(ang);
+          const y = y0 + R * Math.sin(ang);
+          baseVerts.push({ x, y, z: 0, label: labels[i] });
+          topVerts.push({ x, y, z: H, label: labels[i] + '1' });
+        }
+
+        const apex = { x: 0, y: y0, z: H, label: 'o' };
+        const baseCenter = { x: 0, y: y0, z: 0 };
+
+        // Build solid faces (outward-facing winding)
+        const faces = [];
+        const isPy = isPyramidOrCone(type);
+
+        // Base face (normal pointing down -z)
+        faces.push({
+          verts: [...baseVerts].reverse(),
+          color: 0x64748b,
+          isBase: true
+        });
+
+        if (isPy) {
+          // Triangular lateral faces
+          for (let i = 0; i < N; i++) {
+            const A = baseVerts[i];
+            const B = baseVerts[(i + 1) % N];
+            faces.push({
+              verts: [A, B, apex],
+              color: FACE_PALETTE[i % FACE_PALETTE.length],
+              isLateral: true
+            });
+          }
+        } else {
+          // Top face (normal pointing up +z)
+          faces.push({
+            verts: [...topVerts],
+            color: 0x94a3b8,
+            isTop: true
+          });
+          // Rectangular lateral faces
+          for (let i = 0; i < N; i++) {
+            const A = baseVerts[i];
+            const B = baseVerts[(i + 1) % N];
+            const C = topVerts[(i + 1) % N];
+            const D = topVerts[i];
+            faces.push({
+              verts: [A, B, C, D],
+              color: FACE_PALETTE[i % FACE_PALETTE.length],
+              isLateral: true
+            });
+          }
+        }
+
+        // Clip all faces into Retained (lower) and Removed (upper)
+        const retainedFaces = [];
+        const removedFaces = [];
+        const cutPointsRaw = [];
+
+        for (const f of faces) {
+          const ret = clipPolygon(f.verts, zc, thetaRad, true);
+          const rem = clipPolygon(f.verts, zc, thetaRad, false);
+          if (ret.length >= 3) retainedFaces.push({ verts: ret, color: f.color });
+          if (rem.length >= 3) removedFaces.push({ verts: rem, color: f.color });
+
+          // Collect vertices lying on the section plane
+          for (const p of ret) {
+            if (Math.abs(planeDist(p, zc, thetaRad)) < 1e-3) {
+              cutPointsRaw.push(p);
+            }
+          }
+        }
+
+        // Deduplicate cut section points
+        const uniqueCutPts = [];
+        for (const p of cutPointsRaw) {
+          let dup = false;
+          for (const q of uniqueCutPts) {
+            if (Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) < 0.05) {
+              dup = true;
+              break;
+            }
+          }
+          if (!dup) uniqueCutPts.push({ x: p.x, y: p.y, z: p.z });
+        }
+
+        // Sort cut section points CCW around their centroid in Top View (x, y)
+        let cutPolygon = [];
+        if (uniqueCutPts.length >= 3) {
+          let cx = 0, cy = 0, cz = 0;
+          for (const p of uniqueCutPts) { cx += p.x; cy += p.y; cz += p.z; }
+          cx /= uniqueCutPts.length;
+          cy /= uniqueCutPts.length;
+          cz /= uniqueCutPts.length;
+
+          cutPolygon = uniqueCutPts.sort((a, b) => {
+            return Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx);
+          });
+          // Assign 1-based labels
+          cutPolygon.forEach((p, idx) => { p.label = String(idx + 1); });
+        }
+
+        // Compute VT line endpoints spanning across the solid in Front View
+        const xSpan = R + 22;
+        const vtStart = { x: -xSpan, z: zc - xSpan * Math.tan(thetaRad) };
+        const vtEnd = { x: xSpan, z: zc + xSpan * Math.tan(thetaRad) };
+
+        return {
+          type, size, H, R, N, y0, zc, thetaRad,
+          isCurved: isCurvedSolid(type),
+          isPy,
+          baseVerts, topVerts, apex, baseCenter,
+          faces, retainedFaces, removedFaces,
+          cutPolygon,
+          vtStart, vtEnd
+        };
+      }
+
+      // =========================================================================
+      // 3. 2D ORTHOGRAPHIC PROJECTION CANVAS (FIRST-ANGLE PROJECTION)
+      // =========================================================================
+      const canvas2D = document.getElementById('canvas2D');
+      const ctx2D = canvas2D.getContext('2d');
+
+      function resize2D() {
+        const rect = canvas2D.parentElement.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas2D.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas2D.height = Math.max(1, Math.floor(rect.height * dpr));
+        if (!cam2D.initialized && rect.width > 10 && rect.height > 10) {
+          fit2DView();
+          cam2D.initialized = true;
+        }
+        draw2D();
+      }
+
+      function fit2DView() {
+        const rect = canvas2D.parentElement.getBoundingClientRect();
+        if (!geomData || rect.width < 10 || rect.height < 10) return;
+        const totalH = geomData.H + geomData.y0 + geomData.R + 100;
+        const totalW = geomData.R * 2 + 190;
+        const scaleX = (rect.width * 0.88) / totalW;
+        const scaleY = (rect.height * 0.88) / totalH;
+        cam2D.scale = Math.max(0.8, Math.min(4.2, Math.min(scaleX, scaleY)));
+        cam2D.offsetX = rect.width * 0.56;
+        cam2D.offsetY = rect.height * 0.54;
+        draw2D();
+      }
+
+      // World (mm) to Canvas (px)
+      function wx(x) { return cam2D.offsetX + x * cam2D.scale; }
+      function wy(y) { return cam2D.offsetY + y * cam2D.scale; }
+
+      /**
+       * Draw 45-degree hatching lines clipped to a 2D polygon (in canvas px)
+       */
+      function fillHatch(ctx, ptsPx, spacing = 7, color = '#1e40af', smooth = false) {
+        if (ptsPx.length < 3) return;
+        ctx.save();
+        ctx.beginPath();
+        tracePath2D(ctx, ptsPx, smooth);
+        ctx.closePath();
+        ctx.clip();
+
+        // Bounding box
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (const p of ptsPx) {
+          if (p.x < minX) minX = p.x;
+          if (p.x > maxX) maxX = p.x;
+          if (p.y < minY) minY = p.y;
+          if (p.y > maxY) maxY = p.y;
+        }
+        const diag = Math.hypot(maxX - minX, maxY - minY);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        for (let d = -diag; d <= diag * 2; d += spacing) {
+          ctx.moveTo(minX + d, minY - 10);
+          ctx.lineTo(minX + d - (maxY - minY + 20), maxY + 10);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      /**
+       * Trace a closed polygon or smooth Catmull-Rom curve through 2D points
+       */
+      function tracePath2D(ctx, pts, smooth = false) {
+        if (pts.length < 2) return;
+        if (!smooth || pts.length < 4) {
+          ctx.moveTo(pts[0].x, pts[0].y);
+          for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+          return;
+        }
+        // Smooth closed Catmull-Rom spline
+        const n = pts.length;
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 0; i < n; i++) {
+          const p0 = pts[(i - 1 + n) % n];
+          const p1 = pts[i];
+          const p2 = pts[(i + 1) % n];
+          const p3 = pts[(i + 2) % n];
+          const cp1x = p1.x + (p2.x - p0.x) / 6;
+          const cp1y = p1.y + (p2.y - p0.y) / 6;
+          const cp2x = p2.x - (p3.x - p1.x) / 6;
+          const cp2y = p2.y - (p3.y - p1.y) / 6;
+          ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, p2.x, p2.y);
+        }
+      }
+
+      /**
+       * Draw engineering dimension line with arrowheads and text
+       */
+      function drawDimension(ctx, x1, y1, x2, y2, text, offset = 0) {
+        const dx = x2 - x1, dy = y2 - y1;
+        const len = Math.hypot(dx, dy);
+        if (len < 1) return;
+        const ux = dx / len, uy = dy / len;
+        const nx = -uy, ny = ux;
+
+        const p1x = x1 + nx * offset, p1y = y1 + ny * offset;
+        const p2x = x2 + nx * offset, p2y = y2 + ny * offset;
+
+        ctx.save();
+        ctx.strokeStyle = '#64748b';
+        ctx.fillStyle = '#334155';
+        ctx.lineWidth = 0.85;
+
+        // Extension lines
+        if (Math.abs(offset) > 2) {
+          ctx.beginPath();
+          ctx.moveTo(x1, y1); ctx.lineTo(p1x + nx * Math.sign(offset) * 4, p1y + ny * Math.sign(offset) * 4);
+          ctx.moveTo(x2, y2); ctx.lineTo(p2x + nx * Math.sign(offset) * 4, p2y + ny * Math.sign(offset) * 4);
+          ctx.stroke();
+        }
+
+        // Main line
+        ctx.beginPath();
+        ctx.moveTo(p1x, p1y); ctx.lineTo(p2x, p2y);
+        ctx.stroke();
+
+        // Arrowheads
+        const aLen = 6, aWid = 2.5;
+        const drawArrow = (px, py, dirX, dirY) => {
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(px + dirX * aLen - dirY * aWid, py + dirY * aLen + dirX * aWid);
+          ctx.lineTo(px + dirX * aLen + dirY * aWid, py + dirY * aLen - dirX * aWid);
+          ctx.closePath();
+          ctx.fill();
+        };
+        drawArrow(p1x, p1y, ux, uy);
+        drawArrow(p2x, p2y, -ux, -uy);
+
+        // Label
+        const mx = (p1x + p2x) / 2, my = (p1y + p2y) / 2;
+        ctx.font = '600 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const tw = ctx.measureText(text).width + 6;
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.fillRect(mx - tw / 2, my - 7, tw, 14);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillText(text, mx, my);
+        ctx.restore();
+      }
+
+      /**
+       * Main 2D Orthographic Drawing Routine
+       */
+      function draw2D() {
+        if (!geomData) return;
+        const dpr = window.devicePixelRatio || 1;
+        const w = canvas2D.width / dpr;
+        const h = canvas2D.height / dpr;
+
+        ctx2D.save();
+        ctx2D.scale(dpr, dpr);
+
+        // Crisp drafting sheet background
+        ctx2D.fillStyle = '#ffffff';
+        ctx2D.fillRect(0, 0, w, h);
+
+        // Subtle engineering grid
+        const gridStep = 10 * cam2D.scale;
+        if (gridStep >= 8) {
+          ctx2D.strokeStyle = '#f1f5f9';
+          ctx2D.lineWidth = 1;
+          ctx2D.beginPath();
+          const startX = cam2D.offsetX % gridStep;
+          const startY = cam2D.offsetY % gridStep;
+          for (let gx = startX; gx < w; gx += gridStep) { ctx2D.moveTo(gx, 0); ctx2D.lineTo(gx, h); }
+          for (let gy = startY; gy < h; gy += gridStep) { ctx2D.moveTo(0, gy); ctx2D.lineTo(w, gy); }
+          ctx2D.stroke();
+        }
+
+        const g = geomData;
+        const step = state.step;
+
+        // -----------------------------------------------------------------------
+        // STEP 1: XY REFERENCE LINE & TOP VIEW (BELOW XY)
+        // -----------------------------------------------------------------------
+        const xyLeft = wx(-g.R - 75);
+        const xyRight = wx(g.R + 75);
+        const xyY = wy(0);
+
+        ctx2D.strokeStyle = '#0f172a';
+        ctx2D.lineWidth = 1.6;
+        ctx2D.beginPath();
+        ctx2D.moveTo(xyLeft, xyY);
+        ctx2D.lineTo(xyRight, xyY);
+        ctx2D.stroke();
+
+        // X, Y, VP, HP Labels
+        ctx2D.fillStyle = '#0f172a';
+        ctx2D.font = '700 12px Inter, sans-serif';
+        ctx2D.textAlign = 'right';
+        ctx2D.textBaseline = 'middle';
+        ctx2D.fillText('X', xyLeft - 6, xyY);
+        ctx2D.textAlign = 'left';
+        ctx2D.fillText('Y', xyRight + 6, xyY);
+
+        ctx2D.font = '600 10px Inter, sans-serif';
+        ctx2D.fillStyle = '#475569';
+        ctx2D.textAlign = 'left';
+        ctx2D.fillText('VP', xyLeft + 4, xyY - 10);
+        ctx2D.fillText('HP', xyLeft + 4, xyY + 11);
+
+        // Top View Base Outline
+        const tvBasePx = g.baseVerts.map(v => ({ x: wx(v.x), y: wy(v.y) }));
+        ctx2D.save();
+        ctx2D.strokeStyle = '#0f172a';
+        ctx2D.lineWidth = 1.6;
+        ctx2D.beginPath();
+        if (g.isCurved) {
+          ctx2D.arc(wx(0), wy(g.y0), g.R * cam2D.scale, 0, Math.PI * 2);
+        } else {
+          tracePath2D(ctx2D, tvBasePx, false);
+          ctx2D.closePath();
+        }
+        ctx2D.stroke();
+
+        // Top View Slant Edges / Generators
+        ctx2D.strokeStyle = g.isCurved ? '#94a3b8' : '#334155';
+        ctx2D.lineWidth = g.isCurved ? 0.8 : 1.2;
+        if (g.isPy || g.isCurved) {
+          for (const p of tvBasePx) {
+            ctx2D.beginPath();
+            ctx2D.moveTo(wx(0), wy(g.y0));
+            ctx2D.lineTo(p.x, p.y);
+            ctx2D.stroke();
+          }
+        }
+        // Axis center cross in Top View
+        ctx2D.strokeStyle = '#64748b';
+        ctx2D.lineWidth = 1;
+        ctx2D.beginPath();
+        ctx2D.moveTo(wx(0) - 5, wy(g.y0)); ctx2D.lineTo(wx(0) + 5, wy(g.y0));
+        ctx2D.moveTo(wx(0), wy(g.y0) - 5); ctx2D.lineTo(wx(0), wy(g.y0) + 5);
+        ctx2D.stroke();
+        ctx2D.restore();
+
+        // Top View Labels (a, b, c..., o)
+        if (state.showLabels) {
+          ctx2D.font = '600 10px Inter, sans-serif';
+          ctx2D.fillStyle = '#334155';
+          ctx2D.textAlign = 'center';
+          ctx2D.textBaseline = 'middle';
+          for (const v of g.baseVerts) {
+            const dx = v.x, dy = v.y - g.y0;
+            const len = Math.hypot(dx, dy) || 1;
+            const lx = wx(v.x) + (dx / len) * 11;
+            const ly = wy(v.y) + (dy / len) * 11;
+            ctx2D.fillText(v.label, lx, ly);
+          }
+          if (g.isPy) {
+            ctx2D.fillText('o', wx(0) + 8, wy(g.y0) - 8);
+          }
+        }
+
+        // -----------------------------------------------------------------------
+        // STEP 2: PROJECTORS & FRONT VIEW (ABOVE XY)
+        // -----------------------------------------------------------------------
+        if (step >= 2) {
+          // Vertical projectors from Top View to XY
+          if (state.showProjectors) {
+            ctx2D.save();
+            ctx2D.strokeStyle = '#cbd5e1';
+            ctx2D.lineWidth = 0.8;
+            for (const v of g.baseVerts) {
+              ctx2D.beginPath();
+              ctx2D.moveTo(wx(v.x), wy(v.y));
+              ctx2D.lineTo(wx(v.x), wy(0));
+              ctx2D.stroke();
+            }
+            ctx2D.restore();
+          }
+
+          // Axis chain line in Front View
+          ctx2D.save();
+          ctx2D.strokeStyle = '#64748b';
+          ctx2D.lineWidth = 1;
+          ctx2D.setLineDash([10, 4, 2, 4]);
+          ctx2D.beginPath();
+          ctx2D.moveTo(wx(0), wy(4));
+          ctx2D.lineTo(wx(0), wy(-g.H - 10));
+          ctx2D.stroke();
+          ctx2D.restore();
+
+          // Draw Full Front View (thin/dashed if step >= 5, solid if step < 5)
+          const isCutHighlighted = step >= 5;
+          ctx2D.save();
+          ctx2D.strokeStyle = isCutHighlighted ? '#94a3b8' : '#0f172a';
+          ctx2D.lineWidth = isCutHighlighted ? 1.0 : 1.6;
+          if (isCutHighlighted) ctx2D.setLineDash([4, 3]);
+
+          // Base line on XY
+          let minX = Infinity, maxX = -Infinity;
+          for (const v of g.baseVerts) {
+            if (v.x < minX) minX = v.x;
+            if (v.x > maxX) maxX = v.x;
+          }
+          ctx2D.beginPath();
+          ctx2D.moveTo(wx(minX), wy(0));
+          ctx2D.lineTo(wx(maxX), wy(0));
+          if (g.isPy) {
+            for (const v of g.baseVerts) {
+              ctx2D.moveTo(wx(v.x), wy(0));
+              ctx2D.lineTo(wx(0), wy(-g.H));
+            }
+          } else {
+            ctx2D.moveTo(wx(minX), wy(-g.H));
+            ctx2D.lineTo(wx(maxX), wy(-g.H));
+            for (const v of g.baseVerts) {
+              ctx2D.moveTo(wx(v.x), wy(0));
+              ctx2D.lineTo(wx(v.x), wy(-g.H));
+            }
+          }
+          ctx2D.stroke();
+          ctx2D.restore();
+
+          // Front View Apex Label
+          if (state.showLabels && g.isPy) {
+            ctx2D.font = '600 10px Inter, sans-serif';
+            ctx2D.fillStyle = '#334155';
+            ctx2D.textAlign = 'center';
+            ctx2D.fillText("o'", wx(0), wy(-g.H) - 10);
+          }
+        }
+
+        // -----------------------------------------------------------------------
+        // STEP 3: SECTION PLANE (VT)
+        // -----------------------------------------------------------------------
+        if (step >= 3) {
+          const p1x = wx(g.vtStart.x), p1y = wy(-g.vtStart.z);
+          const p2x = wx(g.vtEnd.x), p2y = wy(-g.vtEnd.z);
+
+          ctx2D.save();
+          // Chain line for VT
+          ctx2D.strokeStyle = '#dc2626';
+          ctx2D.lineWidth = 1.4;
+          ctx2D.setLineDash([14, 4, 3, 4]);
+          ctx2D.beginPath();
+          ctx2D.moveTo(p1x, p1y);
+          ctx2D.lineTo(p2x, p2y);
+          ctx2D.stroke();
+
+          // Thick darkened ends of VT
+          ctx2D.setLineDash([]);
+          ctx2D.lineWidth = 3.2;
+          const dx = p2x - p1x, dy = p2y - p1y;
+          const len = Math.hypot(dx, dy) || 1;
+          const ux = dx / len, uy = dy / len;
+          const endLen = 14;
+          ctx2D.beginPath();
+          ctx2D.moveTo(p1x, p1y); ctx2D.lineTo(p1x + ux * endLen, p1y + uy * endLen);
+          ctx2D.moveTo(p2x, p2y); ctx2D.lineTo(p2x - ux * endLen, p2y - uy * endLen);
+          ctx2D.stroke();
+
+          // VT Label
+          ctx2D.fillStyle = '#dc2626';
+          ctx2D.font = '700 11px Inter, sans-serif';
+          ctx2D.textAlign = 'left';
+          ctx2D.fillText('VT', p2x + 6, p2y);
+          ctx2D.restore();
+        }
+
+        // -----------------------------------------------------------------------
+        // STEP 4: SECTION POINTS (1', 2'...) & PROJECT TO TOP VIEW (1, 2...)
+        // -----------------------------------------------------------------------
+        if (step >= 4 && g.cutPolygon.length >= 3) {
+          if (state.showProjectors) {
+            ctx2D.save();
+            ctx2D.strokeStyle = '#93c5fd';
+            ctx2D.lineWidth = 0.9;
+            ctx2D.setLineDash([3, 3]);
+            for (const p of g.cutPolygon) {
+              ctx2D.beginPath();
+              ctx2D.moveTo(wx(p.x), wy(-p.z));
+              ctx2D.lineTo(wx(p.x), wy(p.y));
+              ctx2D.stroke();
+            }
+            ctx2D.restore();
+          }
+
+          // Plot dots & labels on Front View and Top View
+          ctx2D.save();
+          for (const p of g.cutPolygon) {
+            const fvx = wx(p.x), fvy = wy(-p.z);
+            const tvx = wx(p.x), tvy = wy(p.y);
+
+            ctx2D.fillStyle = '#dc2626';
+            ctx2D.beginPath(); ctx2D.arc(fvx, fvy, 2.8, 0, Math.PI * 2); ctx2D.fill();
+            ctx2D.fillStyle = '#2563eb';
+            ctx2D.beginPath(); ctx2D.arc(tvx, tvy, 2.8, 0, Math.PI * 2); ctx2D.fill();
+
+            if (state.showLabels) {
+              ctx2D.font = '600 9.5px "JetBrains Mono", monospace';
+              ctx2D.fillStyle = '#b91c1c';
+              ctx2D.textAlign = 'center';
+              ctx2D.fillText(p.label + "'", fvx, fvy - 8);
+              ctx2D.fillStyle = '#1d4ed8';
+              ctx2D.fillText(p.label, tvx + 7, tvy + 9);
+            }
+          }
+          ctx2D.restore();
+        }
+
+        // -----------------------------------------------------------------------
+        // STEP 5: SECTIONAL TOP VIEW (45° HATCHING) & DARKEN RETAINED EDGES
+        // -----------------------------------------------------------------------
+        if (step >= 5) {
+          // Darken Retained Edges in Front View
+          ctx2D.save();
+          ctx2D.strokeStyle = '#0f172a';
+          ctx2D.lineWidth = 2.0;
+          for (const f of g.retainedFaces) {
+            ctx2D.beginPath();
+            for (let i = 0; i < f.verts.length; i++) {
+              const p = f.verts[i];
+              if (i === 0) ctx2D.moveTo(wx(p.x), wy(-p.z));
+              else ctx2D.lineTo(wx(p.x), wy(-p.z));
+            }
+            ctx2D.closePath();
+            ctx2D.stroke();
+          }
+          ctx2D.restore();
+
+          // Sectional Top View Hatching & Outline
+          if (g.cutPolygon.length >= 3) {
+            const tvCutPx = g.cutPolygon.map(p => ({ x: wx(p.x), y: wy(p.y) }));
+            if (state.showHatching) {
+              fillHatch(ctx2D, tvCutPx, 6.5, '#2563eb', g.isCurved);
+            }
+            ctx2D.save();
+            ctx2D.strokeStyle = '#1d4ed8';
+            ctx2D.lineWidth = 1.8;
+            ctx2D.beginPath();
+            tracePath2D(ctx2D, tvCutPx, g.isCurved);
+            ctx2D.closePath();
+            ctx2D.stroke();
+            ctx2D.restore();
+          }
+        }
+
+        // -----------------------------------------------------------------------
+        // STEP 6: AUXILIARY LINE X1Y1 || VT & TRUE SHAPE OF SECTION
+        // -----------------------------------------------------------------------
+        if (step >= 6 && state.showTrueShape && g.cutPolygon.length >= 3) {
+          // Unit vector along VT in canvas 2D: u = (cos(theta), -sin(theta))
+          // Outward perpendicular normal (up-left from VT): n = (-sin(theta), -cos(theta))
+          const cosT = Math.cos(g.thetaRad);
+          const sinT = Math.sin(g.thetaRad);
+          const nx = -sinT, ny = -cosT; // in world-2D (x, -z) space where y is down
+
+          // Offset distance of X1Y1 from VT
+          const auxOffset = 22; // mm
+
+          const x1x = wx(g.vtStart.x + nx * auxOffset);
+          const x1y = wy(-g.vtStart.z + ny * auxOffset);
+          const y1x = wx(g.vtEnd.x + nx * auxOffset);
+          const y1y = wy(-g.vtEnd.z + ny * auxOffset);
+
+          // Draw X1Y1 line
+          ctx2D.save();
+          ctx2D.strokeStyle = '#0f172a';
+          ctx2D.lineWidth = 1.4;
+          ctx2D.beginPath();
+          ctx2D.moveTo(x1x, x1y);
+          ctx2D.lineTo(y1x, y1y);
+          ctx2D.stroke();
+
+          ctx2D.font = '700 11px Inter, sans-serif';
+          ctx2D.fillStyle = '#0f172a';
+          ctx2D.fillText('X₁', x1x - 16, x1y);
+          ctx2D.fillText('Y₁', y1x + 5, y1y);
+          ctx2D.restore();
+
+          // Compute True Shape points
+          const trueShapePx = [];
+          for (const p of g.cutPolygon) {
+            // Distance from XY in Top View is p.y
+            const distFromVT = auxOffset + p.y;
+            const tsX = wx(p.x + nx * distFromVT);
+            const tsY = wy(-p.z + ny * distFromVT);
+            trueShapePx.push({ x: tsX, y: tsY, label: p.label });
+
+            // Auxiliary projector line perpendicular to VT
+            if (state.showProjectors) {
+              ctx2D.save();
+              ctx2D.strokeStyle = '#cbd5e1';
+              ctx2D.lineWidth = 0.85;
+              ctx2D.beginPath();
+              ctx2D.moveTo(wx(p.x), wy(-p.z));
+              ctx2D.lineTo(tsX, tsY);
+              ctx2D.stroke();
+              ctx2D.restore();
+            }
+          }
+
+          // Hatching & Outline of True Shape
+          if (state.showHatching) {
+            fillHatch(ctx2D, trueShapePx, 6.5, '#dc2626', g.isCurved);
+          }
+          ctx2D.save();
+          ctx2D.strokeStyle = '#b91c1c';
+          ctx2D.lineWidth = 1.9;
+          ctx2D.beginPath();
+          tracePath2D(ctx2D, trueShapePx, g.isCurved);
+          ctx2D.closePath();
+          ctx2D.stroke();
+
+          // Labels 1₁, 2₁...
+          if (state.showLabels) {
+            ctx2D.fillStyle = '#991b1b';
+            ctx2D.font = '600 9.5px "JetBrains Mono", monospace';
+            ctx2D.textAlign = 'center';
+            for (const pt of trueShapePx) {
+              ctx2D.beginPath(); ctx2D.arc(pt.x, pt.y, 2.5, 0, Math.PI * 2); ctx2D.fill();
+              ctx2D.fillText(pt.label + '₁', pt.x + nx * 10, pt.y + ny * 10);
+            }
+          }
+
+          // "TRUE SHAPE" Caption
+          let cx = 0, cy = 0;
+          for (const pt of trueShapePx) { cx += pt.x; cy += pt.y; }
+          cx /= trueShapePx.length; cy /= trueShapePx.length;
+          ctx2D.font = '700 10px Inter, sans-serif';
+          ctx2D.fillStyle = '#b91c1c';
+          ctx2D.textAlign = 'center';
+          ctx2D.fillText('TRUE SHAPE', cx, cy - g.R * cam2D.scale - 14);
+          ctx2D.restore();
+        }
+
+        // -----------------------------------------------------------------------
+        // ENGINEERING DIMENSIONS
+        // -----------------------------------------------------------------------
+        if (state.showDimensions) {
+          // Axis Height H
+          if (step >= 2) {
+            drawDimension(ctx2D, wx(g.R + 18), wy(0), wx(g.R + 18), wy(-g.H), `H=${g.H}`, 0);
+          }
+          // Cut Height z_c
+          if (step >= 3) {
+            drawDimension(ctx2D, wx(g.R + 38), wy(0), wx(g.R + 38), wy(-g.zc), `z_c=${Math.round(g.zc)}`, 0);
+            // Angle label near VT
+            ctx2D.save();
+            ctx2D.font = '600 10px "JetBrains Mono", monospace';
+            ctx2D.fillStyle = '#dc2626';
+            ctx2D.fillText(`θ=${state.cutAngle}°`, wx(g.vtEnd.x) + 4, wy(-g.vtEnd.z) + 14);
+            ctx2D.restore();
+          }
+          // Base size
+          const bLabel = g.isCurved ? `Ø${g.size}` : `a=${g.size}`;
+          drawDimension(ctx2D, wx(-g.R), wy(g.y0 + g.R + 16), wx(g.R), wy(g.y0 + g.R + 16), bLabel, 0);
+        }
+
+        ctx2D.restore();
+      }
+
+      // 2D Pan & Zoom Interactions (Mouse + Touch)
+      canvas2D.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const rect = canvas2D.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        const factor = e.deltaY < 0 ? 1.12 : 0.89;
+        const newScale = Math.max(0.5, Math.min(8, cam2D.scale * factor));
+        cam2D.offsetX = mx - (mx - cam2D.offsetX) * (newScale / cam2D.scale);
+        cam2D.offsetY = my - (my - cam2D.offsetY) * (newScale / cam2D.scale);
+        cam2D.scale = newScale;
+        draw2D();
+      }, { passive: false });
+
+      canvas2D.addEventListener('mousedown', (e) => {
+        cam2D.isDragging = true;
+        cam2D.lastX = e.clientX;
+        cam2D.lastY = e.clientY;
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!cam2D.isDragging) return;
+        cam2D.offsetX += e.clientX - cam2D.lastX;
+        cam2D.offsetY += e.clientY - cam2D.lastY;
+        cam2D.lastX = e.clientX;
+        cam2D.lastY = e.clientY;
+        draw2D();
+      });
+      window.addEventListener('mouseup', () => { cam2D.isDragging = false; });
+
+      // Touch pan & pinch zoom
+      canvas2D.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          cam2D.isDragging = true;
+          cam2D.lastX = e.touches[0].clientX;
+          cam2D.lastY = e.touches[0].clientY;
+        } else if (e.touches.length === 2) {
+          cam2D.isDragging = false;
+          cam2D.pinchDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+        }
+      }, { passive: true });
+
+      canvas2D.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 1 && cam2D.isDragging) {
+          cam2D.offsetX += e.touches[0].clientX - cam2D.lastX;
+          cam2D.offsetY += e.touches[0].clientY - cam2D.lastY;
+          cam2D.lastX = e.touches[0].clientX;
+          cam2D.lastY = e.touches[0].clientY;
+          draw2D();
+        } else if (e.touches.length === 2) {
+          const dist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          if (cam2D.pinchDist > 0) {
+            const factor = dist / cam2D.pinchDist;
+            cam2D.scale = Math.max(0.5, Math.min(8, cam2D.scale * factor));
+            cam2D.pinchDist = dist;
+            draw2D();
+          }
+        }
+      }, { passive: true });
+      canvas2D.addEventListener('touchend', () => { cam2D.isDragging = false; cam2D.pinchDist = 0; });
+
+      // =========================================================================
+      // 4. INTERACTIVE 3D VIEWPORT (THREE.JS)
+      // =========================================================================
+      const container3D = document.getElementById('container3D');
+      let scene, camera, renderer, controls;
+      let solidGroup, planesGroup, projectorsGroup, labelsGroup, sectionPlaneMesh;
+
+      function init3D() {
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xf8fafc);
+
+        const rect = container3D.getBoundingClientRect();
+        camera = new THREE.PerspectiveCamera(40, Math.max(1, rect.width) / Math.max(1, rect.height), 1, 2000);
+        camera.position.set(130, 115, 165);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(Math.max(1, rect.width), Math.max(1, rect.height));
+        container3D.appendChild(renderer.domElement);
+
+        controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.08;
+        controls.target.set(0, 35, 45);
+        controls.update();
+
+        // Studio Lighting
+        scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+        const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.65);
+        dirLight1.position.set(120, 200, 150);
+        scene.add(dirLight1);
+        const dirLight2 = new THREE.DirectionalLight(0xe0f2fe, 0.35);
+        dirLight2.position.set(-120, 80, -100);
+        scene.add(dirLight2);
+
+        solidGroup = new THREE.Group();
+        planesGroup = new THREE.Group();
+        projectorsGroup = new THREE.Group();
+        labelsGroup = new THREE.Group();
+        scene.add(planesGroup, solidGroup, projectorsGroup, labelsGroup);
+
+        buildReferencePlanes3D();
+      }
+
+      function makeTextSprite(text, color = '#0f172a', bg = 'rgba(255,255,255,0.85)') {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 64;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.roundRect(14, 10, 100, 44, 12);
+        ctx.fill();
+        ctx.fillStyle = color;
+        ctx.font = 'bold 28px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, 64, 33);
+        const tex = new THREE.CanvasTexture(c);
+        const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+        const sprite = new THREE.Sprite(mat);
+        sprite.scale.set(16, 8, 1);
+        return sprite;
+      }
+
+      function buildReferencePlanes3D() {
+        const size = 180;
+        // HP (y = 0, z from 0 to size)
+        const hpGeo = new THREE.PlaneGeometry(size, size * 0.75);
+        const hpMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
+        const hpMesh = new THREE.Mesh(hpGeo, hpMat);
+        hpMesh.rotation.x = -Math.PI / 2;
+        hpMesh.position.set(0, 0, size * 0.375);
+        planesGroup.add(hpMesh);
+
+        // VP (z = 0, y from 0 to size * 0.75)
+        const vpGeo = new THREE.PlaneGeometry(size, size * 0.75);
+        const vpMat = new THREE.MeshBasicMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.45, side: THREE.DoubleSide });
+        const vpMesh = new THREE.Mesh(vpGeo, vpMat);
+        vpMesh.position.set(0, size * 0.375, 0);
+        planesGroup.add(vpMesh);
+
+        // XY Line
+        const xyMat = new THREE.LineBasicMaterial({ color: 0x0f172a, linewidth: 2 });
+        const xyGeo = new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(-size / 2, 0.1, 0),
+          new THREE.Vector3(size / 2, 0.1, 0)
+        ]);
+        planesGroup.add(new THREE.Line(xyGeo, xyMat));
+
+        // Subtle Grid on HP
+        const gridHP = new THREE.GridHelper(size * 0.75, 12, 0x94a3b8, 0xcbd5e1);
+        gridHP.position.set(0, 0.05, size * 0.375);
+        planesGroup.add(gridHP);
+
+        // Plane Labels
+        const lblHP = makeTextSprite('HP', '#334155');
+        lblHP.position.set(-72, 2, 115);
+        planesGroup.add(lblHP);
+
+        const lblVP = makeTextSprite('VP', '#1d4ed8');
+        lblVP.position.set(-72, 118, 2);
+        planesGroup.add(lblVP);
+
+        const lblXY = makeTextSprite('XY', '#0f172a');
+        lblXY.position.set(82, 4, 4);
+        planesGroup.add(lblXY);
+      }
+
+      /**
+       * Helper: build a Three.js Mesh + crisp black wireframe from an array of polygon faces
+       */
+      function addFacesToGroup(group, faceList, opacity, showEdges = true) {
+        for (const f of faceList) {
+          if (f.verts.length < 3) continue;
+          const positions = [];
+          const v0 = f.verts[0];
+          for (let i = 1; i < f.verts.length - 1; i++) {
+            const v1 = f.verts[i], v2 = f.verts[i + 1];
+            positions.push(v0.x, v0.z, v0.y);
+            positions.push(v1.x, v1.z, v1.y);
+            positions.push(v2.x, v2.z, v2.y);
+          }
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+          geo.computeVertexNormals();
+
+          const mat = new THREE.MeshStandardMaterial({
+            color: f.color,
+            roughness: 0.45,
+            metalness: 0.05,
+            transparent: opacity < 0.99,
+            opacity: opacity,
+            side: THREE.DoubleSide,
+            depthWrite: opacity > 0.6
+          });
+          group.add(new THREE.Mesh(geo, mat));
+
+          if (showEdges && opacity > 0.02) {
+            const edgePts = [];
+            for (let i = 0; i < f.verts.length; i++) {
+              const a = f.verts[i], b = f.verts[(i + 1) % f.verts.length];
+              edgePts.push(a.x, a.z, a.y, b.x, b.z, b.y);
+            }
+            const eGeo = new THREE.BufferGeometry();
+            eGeo.setAttribute('position', new THREE.Float32BufferAttribute(edgePts, 3));
+            const eMat = new THREE.LineBasicMaterial({
+              color: 0x0f172a,
+              transparent: opacity < 0.99,
+              opacity: Math.min(1, opacity + 0.2)
+            });
+            group.add(new THREE.LineSegments(eGeo, eMat));
+          }
+        }
+      }
+
+      function rebuild3D() {
+        if (!scene || !geomData) return;
+        const g = geomData;
+
+        // Clear dynamic groups
+        while (solidGroup.children.length) solidGroup.remove(solidGroup.children[0]);
+        while (projectorsGroup.children.length) projectorsGroup.remove(projectorsGroup.children[0]);
+        while (labelsGroup.children.length) labelsGroup.remove(labelsGroup.children[0]);
+
+        planesGroup.visible = state.show3DPlanes;
+
+        // 1. Retained Lower Truncated Solid
+        const retainedGroup = new THREE.Group();
+        addFacesToGroup(retainedGroup, g.retainedFaces, state.solidOpacity, true);
+
+        // Cut Section Cap Face on Retained Solid
+        if (g.cutPolygon.length >= 3) {
+          addFacesToGroup(retainedGroup, [{ verts: g.cutPolygon, color: CUT_FACE_COLOR }], Math.min(1, state.solidOpacity + 0.05), true);
+        }
+        solidGroup.add(retainedGroup);
+
+        // 2. Removed Upper Piece (with explode/lift along plane normal)
+        if (state.removedOpacity > 0.01 && g.removedFaces.length > 0) {
+          const removedGroup = new THREE.Group();
+          addFacesToGroup(removedGroup, g.removedFaces, state.removedOpacity, true);
+          if (g.cutPolygon.length >= 3) {
+            addFacesToGroup(removedGroup, [{ verts: g.cutPolygon, color: CUT_FACE_COLOR }], state.removedOpacity, false);
+          }
+          // Plane normal in Three.js: (-sin(theta), cos(theta), 0)
+          const nx = -Math.sin(g.thetaRad);
+          const ny = Math.cos(g.thetaRad);
+          removedGroup.position.set(nx * state.explode, ny * state.explode, 0);
+          solidGroup.add(removedGroup);
+        }
+
+        // 3. Translucent Cutting Plane
+        if (state.step >= 3) {
+          const planeW = g.R * 2.8 + 40;
+          const planeD = g.R * 2.4 + 35;
+          const spGeo = new THREE.PlaneGeometry(planeW, planeD);
+          const spMat = new THREE.MeshBasicMaterial({
+            color: 0xef4444,
+            transparent: true,
+            opacity: 0.22,
+            side: THREE.DoubleSide,
+            depthWrite: false
+          });
+          sectionPlaneMesh = new THREE.Mesh(spGeo, spMat);
+          sectionPlaneMesh.rotation.x = -Math.PI / 2;
+          // Rotate around Three.js Z axis by +thetaRad so threeY = z_c + threeX * tan(theta)
+          const pivot = new THREE.Group();
+          pivot.position.set(0, g.zc, g.y0);
+          pivot.rotation.z = g.thetaRad;
+          pivot.add(sectionPlaneMesh);
+
+          // Border around cutting plane
+          const edges = new THREE.EdgesGeometry(spGeo);
+          const border = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0xdc2626, transparent: true, opacity: 0.7 }));
+          border.rotation.x = -Math.PI / 2;
+          pivot.add(border);
+          solidGroup.add(pivot);
+        }
+
+        // 4. Optional 3D Orthographic Projectors onto HP & VP
+        if (state.show3DProjectors && g.cutPolygon.length >= 3) {
+          const projPts = [];
+          for (const p of g.cutPolygon) {
+            // Drop to HP (y=0)
+            projPts.push(p.x, p.z, p.y, p.x, 0, p.y);
+            // Project to VP (z=0)
+            projPts.push(p.x, p.z, p.y, p.x, p.z, 0);
+          }
+          const pGeo = new THREE.BufferGeometry();
+          pGeo.setAttribute('position', new THREE.Float32BufferAttribute(projPts, 3));
+          const pMat = new THREE.LineDashedMaterial({ color: 0x3b82f6, dashSize: 3, gapSize: 2, transparent: true, opacity: 0.6 });
+          const lines = new THREE.LineSegments(pGeo, pMat);
+          lines.computeLineDistances();
+          projectorsGroup.add(lines);
+        }
+
+        // 5. Optional 3D Floating Point Labels
+        if (state.show3DLabels) {
+          for (const p of g.cutPolygon) {
+            const sp = makeTextSprite(p.label, '#dc2626', 'rgba(255,255,255,0.9)');
+            sp.scale.set(9, 4.5, 1);
+            sp.position.set(p.x, p.z + 4, p.y + 3);
+            labelsGroup.add(sp);
+          }
+        }
+      }
+
+      function resize3D() {
+        if (!renderer || !camera) return;
+        const rect = container3D.getBoundingClientRect();
+        const w = Math.max(1, rect.width);
+        const h = Math.max(1, rect.height);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      }
+
+      function animate3D() {
+        requestAnimationFrame(animate3D);
+        if (controls) controls.update();
+        if (renderer && scene && camera) renderer.render(scene, camera);
+      }
+
+      // =========================================================================
+      // 5. MASTER UPDATE & UI BINDINGS
+      // =========================================================================
+      function updateAll() {
+        // Clamp cutHeight to current height
+        const rngCH = document.getElementById('rngCutHeight');
+        const numCH = document.getElementById('numCutHeight');
+        rngCH.max = state.height;
+        numCH.max = state.height;
+        if (state.cutHeight > state.height) {
+          state.cutHeight = state.height;
+          rngCH.value = state.height;
+          numCH.value = state.height;
+        }
+
+        // Update base label (Diameter vs Side)
+        document.getElementById('lblBaseSize').textContent =
+          isCurvedSolid(state.solidType) ? 'Base Diameter (mm)' : 'Base Side (mm)';
+
+        geomData = computeGeometry();
+        draw2D();
+        rebuild3D();
+        updateStepUI();
+      }
+
+      function updateStepUI() {
+        const info = STEP_INFO[state.step - 1];
+        document.getElementById('stepBadge2D').textContent = `Step ${state.step}/6: ${info.short}`;
+        document.getElementById('stepDescription').textContent = info.desc;
+        document.querySelectorAll('.step-pill').forEach(btn => {
+          const s = Number(btn.dataset.step);
+          if (s === state.step) {
+            btn.className = 'step-pill w-7 h-7 rounded-lg text-xs font-bold border bg-blue-600 text-white border-blue-600 shadow-sm transition';
+          } else if (s < state.step) {
+            btn.className = 'step-pill w-7 h-7 rounded-lg text-xs font-bold border bg-blue-50 text-blue-700 border-blue-200 transition';
+          } else {
+            btn.className = 'step-pill w-7 h-7 rounded-lg text-xs font-bold border bg-white text-slate-500 border-slate-200 hover:bg-slate-50 transition';
+          }
+        });
+      }
+
+      function bindSliderAndNumber(rngId, numId, key, parseFn = Number) {
+        const rng = document.getElementById(rngId);
+        const num = document.getElementById(numId);
+        rng.addEventListener('input', () => {
+          const val = parseFn(rng.value);
+          num.value = val;
+          state[key] = val;
+          updateAll();
+        });
+        num.addEventListener('input', () => {
+          let val = parseFn(num.value);
+          if (isNaN(val)) return;
+          val = Math.max(Number(rng.min), Math.min(Number(rng.max), val));
+          rng.value = val;
+          state[key] = val;
+          updateAll();
+        });
+      }
+
+      // Bind Solid & Section Plane Controls
+      document.getElementById('selSolidType').addEventListener('change', (e) => {
+        state.solidType = e.target.value;
+        vibrate();
+        updateAll();
+      });
+      bindSliderAndNumber('rngBaseSize', 'numBaseSize', 'baseSize');
+      bindSliderAndNumber('rngHeight', 'numHeight', 'height');
+      bindSliderAndNumber('rngRotAngle', 'numRotAngle', 'rotAngle');
+      bindSliderAndNumber('rngCutAngle', 'numCutAngle', 'cutAngle');
+      bindSliderAndNumber('rngCutHeight', 'numCutHeight', 'cutHeight');
+
+      // Rotation Presets
+      document.getElementById('btnRotEdgeVP').addEventListener('click', () => {
+        state.rotAngle = 0;
+        document.getElementById('rngRotAngle').value = 0;
+        document.getElementById('numRotAngle').value = 0;
+        vibrate();
+        updateAll();
+      });
+      document.getElementById('btnRotEqual').addEventListener('click', () => {
+        const eq = (state.solidType === 'hex_prism' || state.solidType === 'hex_pyramid') ? 30 : 45;
+        state.rotAngle = eq;
+        document.getElementById('rngRotAngle').value = eq;
+        document.getElementById('numRotAngle').value = eq;
+        vibrate();
+        updateAll();
+      });
+
+      // Explode & Opacities
+      document.getElementById('rngExplode').addEventListener('input', (e) => {
+        state.explode = Number(e.target.value);
+        document.getElementById('valExplode').textContent = `${state.explode} mm`;
+        rebuild3D();
+      });
+      document.getElementById('rngRemovedOp').addEventListener('input', (e) => {
+        const v = Number(e.target.value);
+        state.removedOpacity = v / 100;
+        document.getElementById('valRemovedOp').textContent = `${v}%`;
+        rebuild3D();
+      });
+      document.getElementById('rngSolidOp').addEventListener('input', (e) => {
+        const v = Number(e.target.value);
+        state.solidOpacity = v / 100;
+        document.getElementById('valSolidOp').textContent = `${v}%`;
+        rebuild3D();
+      });
+
+      // Step Controls
+      document.querySelectorAll('.step-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.step = Number(btn.dataset.step);
+          vibrate();
+          updateAll();
+        });
+      });
+      document.getElementById('btnStepPrev').addEventListener('click', () => {
+        state.step = Math.max(1, state.step - 1);
+        vibrate();
+        updateAll();
+      });
+      document.getElementById('btnStepNext').addEventListener('click', () => {
+        state.step = Math.min(6, state.step + 1);
+        vibrate();
+        updateAll();
+      });
+      document.getElementById('btnStepPlay').addEventListener('click', () => {
+        const btn = document.getElementById('btnStepPlay');
+        if (state.isPlaying) {
+          clearInterval(state.playTimer);
+          state.isPlaying = false;
+          btn.textContent = '▶ Play';
+        } else {
+          state.isPlaying = true;
+          btn.textContent = '⏸ Pause';
+          if (state.step === 6) { state.step = 1; updateAll(); }
+          state.playTimer = setInterval(() => {
+            if (state.step < 6) {
+              state.step++;
+              updateAll();
+            } else {
+              clearInterval(state.playTimer);
+              state.isPlaying = false;
+              btn.textContent = '▶ Play';
+            }
+          }, 1500);
+        }
+      });
+
+      // Display Toggles
+      const toggleMap = [
+        ['chkProjectors', 'showProjectors'],
+        ['chkTrueShape', 'showTrueShape'],
+        ['chkLabels', 'showLabels'],
+        ['chkDimensions', 'showDimensions'],
+        ['chkHatching', 'showHatching'],
+        ['chk3DPlanes', 'show3DPlanes'],
+        ['chk3DProjectors', 'show3DProjectors'],
+        ['chk3DLabels', 'show3DLabels'],
+        ['chkHaptics', 'haptics']
+      ];
+      toggleMap.forEach(([id, key]) => {
+        document.getElementById(id).addEventListener('change', (e) => {
+          state[key] = e.target.checked;
+          vibrate(8);
+          draw2D();
+          rebuild3D();
+        });
+      });
+
+      // 2D HUD Buttons
+      document.getElementById('btn2DZoomIn').addEventListener('click', () => { cam2D.scale = Math.min(8, cam2D.scale * 1.2); draw2D(); });
+      document.getElementById('btn2DZoomOut').addEventListener('click', () => { cam2D.scale = Math.max(0.5, cam2D.scale * 0.83); draw2D(); });
+      document.getElementById('btn2DReset').addEventListener('click', () => { fit2DView(); });
+
+      // 3D Camera Presets
+      function setCam(x, y, z) {
+        if (!camera || !controls) return;
+        camera.position.set(x, y, z);
+        controls.target.set(0, geomData ? geomData.H * 0.45 : 35, geomData ? geomData.y0 : 45);
+        controls.update();
+      }
+      document.getElementById('btnCamIso').addEventListener('click', () => setCam(130, 115, 165));
+      document.getElementById('btnCamFront').addEventListener('click', () => setCam(0, 40, 220));
+      document.getElementById('btnCamTop').addEventListener('click', () => setCam(0, 230, 46));
+      document.getElementById('btnCamReset').addEventListener('click', () => setCam(130, 115, 165));
+
+      // Export 2D PNG
+      document.getElementById('btnExportPNG').addEventListener('click', () => {
+        const link = document.createElement('a');
+        link.download = `cut_section_${state.solidType}_theta${state.cutAngle}.png`;
+        link.href = canvas2D.toDataURL('image/png');
+        link.click();
+        vibrate(15);
+      });
+
+      // Bottom Dock Tabs & Collapse
+      document.querySelectorAll('.dock-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          const target = tab.dataset.tab;
+          document.querySelectorAll('.dock-tab').forEach(t => {
+            t.className = 'dock-tab px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-200/70 transition whitespace-nowrap';
+          });
+          tab.className = 'dock-tab px-3 py-1 rounded-md text-xs font-semibold bg-blue-600 text-white shadow-sm transition whitespace-nowrap';
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+          document.getElementById('tab-' + target).classList.remove('hidden');
+          if (state.dockCollapsed) toggleDock();
+        });
+      });
+
+      function toggleDock() {
+        state.dockCollapsed = !state.dockCollapsed;
+        const body = document.getElementById('dockBody');
+        const icon = document.getElementById('dockToggleIcon');
+        const text = document.getElementById('dockToggleText');
+        body.classList.toggle('hidden', state.dockCollapsed);
+        icon.style.transform = state.dockCollapsed ? 'rotate(180deg)' : 'rotate(0deg)';
+        text.textContent = state.dockCollapsed ? 'Show' : 'Hide';
+        setTimeout(() => { resize2D(); resize3D(); }, 30);
+      }
+      document.getElementById('btnToggleDock').addEventListener('click', toggleDock);
+
+      // View Mode Switcher (Split / 2D / 3D)
+      const pane2D = document.getElementById('pane2D');
+      const pane3D = document.getElementById('pane3D');
+      const resizer = document.getElementById('resizer');
+
+      function setViewMode(mode) {
+        state.viewMode = mode;
+        const btns = { split: 'btnViewSplit', '2d': 'btnView2D', '3d': 'btnView3D' };
+        Object.entries(btns).forEach(([m, id]) => {
+          const el = document.getElementById(id);
+          el.className = m === mode
+            ? 'px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-blue-600 shadow-sm transition'
+            : 'px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition';
+        });
+        pane2D.classList.toggle('hidden', mode === '3d');
+        pane3D.classList.toggle('hidden', mode === '2d');
+        resizer.classList.toggle('hidden', mode !== 'split');
+        setTimeout(() => { resize2D(); resize3D(); }, 20);
+      }
+      document.getElementById('btnViewSplit').addEventListener('click', () => setViewMode('split'));
+      document.getElementById('btnView2D').addEventListener('click', () => setViewMode('2d'));
+      document.getElementById('btnView3D').addEventListener('click', () => setViewMode('3d'));
+
+      // Draggable Split Resizer
+      let isResizing = false;
+      resizer.addEventListener('mousedown', () => { isResizing = true; resizer.classList.add('active'); });
+      resizer.addEventListener('touchstart', () => { isResizing = true; resizer.classList.add('active'); }, { passive: true });
+      function onResizeMove(clientX, clientY) {
+        if (!isResizing) return;
+        const ws = document.getElementById('workspace').getBoundingClientRect();
+        const isDesktop = window.innerWidth >= 768;
+        if (isDesktop) {
+          const pct = Math.max(20, Math.min(80, ((clientX - ws.left) / ws.width) * 100));
+          pane2D.style.flex = `1 1 ${pct}%`;
+          pane3D.style.flex = `1 1 ${100 - pct}%`;
+        } else {
+          const pct = Math.max(20, Math.min(80, ((clientY - ws.top) / ws.height) * 100));
+          pane2D.style.flex = `1 1 ${pct}%`;
+          pane3D.style.flex = `1 1 ${100 - pct}%`;
+        }
+        resize2D();
+        resize3D();
+      }
+      window.addEventListener('mousemove', (e) => onResizeMove(e.clientX, e.clientY));
+      window.addEventListener('touchmove', (e) => { if (isResizing && e.touches[0]) onResizeMove(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+      window.addEventListener('mouseup', () => { isResizing = false; resizer.classList.remove('active'); });
+      window.addEventListener('touchend', () => { isResizing = false; resizer.classList.remove('active'); });
+
+      // Window Load & Resize
+      window.addEventListener('resize', () => { resize2D(); resize3D(); });
+      window.onload = function () {
+        init3D();
+        updateAll();
+        resize2D();
+        resize3D();
+        animate3D();
+      };
+    })();
+  </script>
+</body>
+</html>

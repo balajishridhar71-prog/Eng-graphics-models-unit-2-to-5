@@ -1,0 +1,2143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Perspective Projection Studio — 2D/3D Drafting &amp; Spatial Lab</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Three.js r128 & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-mono-num { font-family: 'JetBrains Mono', monospace; }
+    input[type="range"] {
+      -webkit-appearance: none; appearance: none;
+      height: 5px; border-radius: 999px; background: #cbd5e1; outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 14px; height: 14px; border-radius: 50%;
+      background: #2563eb; border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.3);
+      cursor: pointer; transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+    .resizer-h {
+      width: 8px; cursor: col-resize; background: #cbd5e1;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; z-index: 20; transition: background 0.15s;
+    }
+    .resizer-h:hover, .resizer-h.active { background: #3b82f6; }
+    .resizer-v {
+      height: 8px; cursor: row-resize; background: #cbd5e1;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; z-index: 20; transition: background 0.15s;
+    }
+    .resizer-v:hover, .resizer-v.active { background: #3b82f6; }
+    .dock-scroll::-webkit-scrollbar { height: 5px; width: 5px; }
+    .dock-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    canvas { display: block; touch-action: none; }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden select-none">
+
+  <!-- ==================== TOP NAVIGATION BAR ==================== -->
+  <header class="bg-white border-b border-slate-200 px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 shrink-0 z-30 shadow-sm">
+    <!-- Brand -->
+    <div class="flex items-center gap-2 min-w-0">
+      <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center font-extrabold text-[11px] shadow-sm shrink-0">
+        PP
+      </div>
+      <div class="truncate">
+        <h1 class="text-xs sm:text-sm font-extrabold text-slate-900 leading-tight truncate">
+          Perspective Projection Studio
+        </h1>
+        <p class="text-[10px] text-slate-500 hidden xl:block leading-tight">
+          2D/3D Engineering Drafting &amp; Spatial Lab
+        </p>
+      </div>
+    </div>
+
+    <!-- Prominent 3-Method Segmented Switch -->
+    <div class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 overflow-x-auto dock-scroll">
+      <button data-method="ray_fv" class="method-btn px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600 hover:text-slate-900 transition whitespace-nowrap">
+        Visual Ray (Top+Front)
+      </button>
+      <button data-method="ray_sv" class="method-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-blue-700 shadow-sm transition whitespace-nowrap">
+        Visual Ray (Top+Side)
+      </button>
+      <button data-method="vp" class="method-btn px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600 hover:text-slate-900 transition whitespace-nowrap">
+        Vanishing Point
+      </button>
+    </div>
+
+    <!-- Right Controls: 6-Step Stepper, Ray Mode, Layout, Theme & PNG -->
+    <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+      <!-- 6-Step Animated Stepper -->
+      <div class="hidden lg:flex items-center gap-0.5 bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+        <button id="btnStepPlay" title="Play / Pause 6-Step Construction" class="px-2 py-0.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold transition">▶</button>
+        <button data-step="1" class="step-pill w-5 h-5 rounded text-[10px] font-bold transition">1</button>
+        <button data-step="2" class="step-pill w-5 h-5 rounded text-[10px] font-bold transition">2</button>
+        <button data-step="3" class="step-pill w-5 h-5 rounded text-[10px] font-bold transition">3</button>
+        <button data-step="4" class="step-pill w-5 h-5 rounded text-[10px] font-bold transition">4</button>
+        <button data-step="5" class="step-pill w-5 h-5 rounded text-[10px] font-bold transition">5</button>
+        <button data-step="6" class="step-pill w-5 h-5 rounded text-[10px] font-bold transition">6</button>
+      </div>
+
+      <!-- Ray Mode -->
+      <div class="hidden sm:flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-[10px] font-semibold">
+        <button data-ray="soft" class="ray-btn px-2 py-0.5 rounded-md bg-white text-blue-700 shadow-sm">Soft All</button>
+        <button data-ray="trace" class="ray-btn px-2 py-0.5 rounded-md text-slate-600 hover:text-slate-900">Trace 1 Pt</button>
+        <button data-ray="off" class="ray-btn px-2 py-0.5 rounded-md text-slate-600 hover:text-slate-900">Off</button>
+      </div>
+
+      <!-- Layout Toggle -->
+      <div class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-[10px] font-semibold">
+        <button id="btnViewSplit" class="px-2 py-0.5 rounded-md bg-white text-blue-700 shadow-sm">Split</button>
+        <button id="btnView2D" class="px-2 py-0.5 rounded-md text-slate-600 hover:text-slate-900">2D</button>
+        <button id="btnView3D" class="px-2 py-0.5 rounded-md text-slate-600 hover:text-slate-900">3D</button>
+      </div>
+
+      <!-- 3D Studio Light / Dark Toggle -->
+      <button id="btnTheme3D" title="Toggle 3D Light / Dark Architectural Studio"
+        class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[10px] font-bold text-slate-700 transition">
+        ☀ Studio
+      </button>
+
+      <!-- Export 2D PNG -->
+      <button id="btnExportPNG" title="Export High-DPI 2D Engineering Sheet as PNG"
+        class="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold shadow-sm transition active:scale-95">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+        </svg>
+        <span class="hidden sm:inline">PNG</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== LIVE STATUS & THEORY STRIP ==================== -->
+  <div class="bg-slate-50 border-b border-slate-200 px-3 py-1 flex flex-wrap items-center justify-between gap-2 text-[11px] shrink-0 z-20">
+    <div class="flex flex-wrap items-center gap-1.5">
+      <span id="badgeType" class="px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 font-bold text-[10px]">2-Point (30°/60°)</span>
+      <span id="badgeParams" class="font-mono-num text-[10px] font-semibold text-slate-600">V_L = -55 mm | V_R = +165 mm</span>
+      <span id="badgeClamp" class="hidden px-2 py-0.5 rounded-full bg-amber-50 border border-amber-300 text-amber-800 font-bold text-[10px]">SP Clamped Safe</span>
+    </div>
+    <p id="stepTheoryText" class="text-[11px] font-medium text-slate-700 truncate max-w-full lg:max-w-[55%]">
+      Step 6: Complete Perspective with Exact Non-Convex Occlusion, Dashed Hidden Edges &amp; Smart Labels
+    </p>
+  </div>
+
+  <!-- ==================== MAIN WORKSPACE (SPLIT 2D / 3D) ==================== -->
+  <main id="workspace" class="flex-1 flex flex-col md:flex-row min-h-0 relative overflow-hidden bg-slate-200">
+
+    <!-- LEFT PANE: 2D DRAFTING SHEET -->
+    <section id="pane2D" class="relative bg-[#fcfcf9] flex flex-col min-w-0 min-h-0 overflow-hidden" style="flex: 1 1 56%;">
+      <!-- Floating 2D Toolbar -->
+      <div class="absolute top-2.5 left-2.5 right-2.5 z-10 flex flex-wrap items-center justify-between gap-1.5 pointer-events-none">
+        <div class="flex flex-wrap items-center gap-1 bg-white/95 backdrop-blur p-1 rounded-lg border border-slate-200 shadow-sm pointer-events-auto">
+          <button id="btn2DFitAll" class="px-2 h-6 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 text-[10px] font-bold transition">Fit All</button>
+          <button id="btn2DFocusPersp" class="px-2 h-6 rounded hover:bg-slate-100 text-slate-700 text-[10px] font-semibold transition">Focus Persp</button>
+          <button id="btn2DFitVP" class="hidden px-2 h-6 rounded bg-violet-50 hover:bg-violet-100 text-violet-700 text-[10px] font-bold transition">Fit + VPs</button>
+          <span class="text-slate-300 text-xs">|</span>
+          <button id="btn2DZoomIn" title="Zoom In" class="w-6 h-6 rounded hover:bg-slate-100 text-slate-700 font-bold text-sm flex items-center justify-center">+</button>
+          <button id="btn2DZoomOut" title="Zoom Out" class="w-6 h-6 rounded hover:bg-slate-100 text-slate-700 font-bold text-sm flex items-center justify-center">−</button>
+          <span class="text-slate-300 text-xs">|</span>
+          <label class="flex items-center gap-1 px-1 text-[10px] font-semibold text-slate-600 cursor-pointer"><input id="chkLabels2D" type="checkbox" checked class="rounded text-blue-600" /> Labels</label>
+          <label class="flex items-center gap-1 px-1 text-[10px] font-semibold text-slate-600 cursor-pointer"><input id="chkGrid2D" type="checkbox" checked class="rounded text-blue-600" /> Grid</label>
+        </div>
+
+        <!-- Trace Vertex Quick Selector -->
+        <div class="flex items-center gap-1 bg-white/95 backdrop-blur p-1 rounded-lg border border-amber-200 shadow-sm pointer-events-auto">
+          <span class="text-[10px] font-bold text-amber-700 pl-1">Trace:</span>
+          <select id="selTraceVertex" class="h-6 px-1.5 rounded bg-amber-50 text-amber-900 text-[10px] font-bold focus:outline-none">
+            <option value="-1">Hover / Click Pt</option>
+          </select>
+        </div>
+      </div>
+
+      <canvas id="canvas2D" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+    </section>
+
+    <!-- DRAGGABLE SPLIT DIVIDER -->
+    <div id="resizer" class="resizer-v md:resizer-h" title="Drag to resize 2D & 3D panes">
+      <div class="w-8 h-1 md:w-1 md:h-8 rounded-full bg-slate-400"></div>
+    </div>
+
+    <!-- RIGHT PANE: PREMIUM ARCHITECTURAL 3D STUDIO -->
+    <section id="pane3D" class="relative bg-[#e8eef5] flex flex-col min-w-0 min-h-0 overflow-hidden" style="flex: 1 1 44%;">
+      <!-- Top 3D Camera Preset Bar -->
+      <div class="absolute top-2.5 left-2.5 right-2.5 z-10 flex flex-wrap items-center justify-between gap-1.5 pointer-events-none">
+        <span id="badge3DStudio" class="px-2 py-0.5 rounded-md bg-white/90 backdrop-blur border border-slate-200 text-[10px] font-bold text-slate-700 shadow-sm pointer-events-auto">
+          3D Architectural Spatial Lab
+        </span>
+        <div class="flex flex-wrap items-center gap-1 bg-white/90 backdrop-blur p-1 rounded-lg border border-slate-200 shadow-sm pointer-events-auto">
+          <button id="btnCamStudio" class="px-2 h-6 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 text-[10px] font-bold transition">3/4 Studio</button>
+          <button id="btnCamEye" class="px-2 h-6 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-bold transition">Eye (SP)</button>
+          <button id="btnCamTop" class="px-1.5 h-6 rounded hover:bg-slate-100 text-slate-700 text-[10px] font-semibold transition">Top</button>
+          <button id="btnCamSide" class="px-1.5 h-6 rounded hover:bg-slate-100 text-slate-700 text-[10px] font-semibold transition">Side</button>
+          <button id="btnCamFront" class="px-1.5 h-6 rounded hover:bg-slate-100 text-slate-700 text-[10px] font-semibold transition">Front</button>
+        </div>
+      </div>
+
+      <!-- Offline / WebGL Fallback Notice -->
+      <div id="fallback3D" class="hidden absolute inset-0 flex items-center justify-center p-6 text-center bg-slate-100 text-slate-600 text-xs font-medium z-20">
+        3D Viewport requires Three.js &amp; WebGL. The 2D Engineering Drafting Sheet remains 100% interactive.
+      </div>
+
+      <div id="container3D" class="w-full h-full relative"></div>
+    </section>
+  </main>
+
+  <!-- ==================== COMPACT COLLAPSIBLE BOTTOM CONTROL DOCK ==================== -->
+  <footer id="bottomDock" class="bg-white border-t border-slate-200 shadow-[0_-4px_14px_rgba(15,23,42,0.06)] shrink-0 z-30">
+    <!-- Preset Pills & Collapse Header -->
+    <div class="flex items-center justify-between px-2.5 py-1.5 border-b border-slate-100 bg-slate-50 gap-2">
+      <div class="flex items-center gap-1 overflow-x-auto dock-scroll">
+        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-1 shrink-0">Presets:</span>
+        <button data-preset="touching" class="preset-btn px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-600 text-white shadow-sm whitespace-nowrap transition">Touching PP (2-Pt)</button>
+        <button data-preset="behind" class="preset-btn px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 whitespace-nowrap transition">Behind PP (2-Pt)</button>
+        <button data-preset="onept" class="preset-btn px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 whitespace-nowrap transition">1-Point Parallel</button>
+        <button data-preset="straddling" class="preset-btn px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 whitespace-nowrap transition">Straddling PP</button>
+        <button data-preset="bird" class="preset-btn px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 whitespace-nowrap transition">Bird's-Eye</button>
+        <button data-preset="worm" class="preset-btn px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 whitespace-nowrap transition">Worm's-Eye</button>
+        <button data-preset="elevated" class="preset-btn px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 whitespace-nowrap transition">Elevated Above GP</button>
+      </div>
+      <button id="btnToggleDock" class="px-2 py-0.5 rounded-md text-[11px] font-semibold text-slate-600 hover:bg-slate-200/80 flex items-center gap-1 shrink-0 transition">
+        <span id="dockToggleText" class="hidden sm:inline">Hide</span>
+        <svg id="dockToggleIcon" class="w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Compact Parameter Grid -->
+    <div id="dockBody" class="px-3 py-2 max-h-44 overflow-y-auto dock-scroll bg-white">
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-3 gap-y-2 items-center">
+        <!-- Solid Selector -->
+        <div class="col-span-2 sm:col-span-1 flex flex-col gap-0.5">
+          <label class="text-[10px] font-bold text-slate-500 uppercase">Solid (11 Types)</label>
+          <select id="selSolid" class="h-7 px-2 rounded-md border border-slate-300 bg-slate-50 text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            <option value="square_prism" selected>1. Square Prism</option>
+            <option value="rect_prism">2. Rectangular Prism</option>
+            <option value="cube">3. Cube</option>
+            <option value="hex_prism">4. Hexagonal Prism</option>
+            <option value="square_pyramid">5. Square Pyramid</option>
+            <option value="hex_pyramid">6. Hexagonal Pyramid</option>
+            <option value="cylinder">7. Cylinder</option>
+            <option value="cone">8. Cone</option>
+            <option value="frustum_sq_pyramid">9. Frustum of Sq. Pyramid</option>
+            <option value="stepped_l_block">10. Stepped L-Block</option>
+            <option value="gable_house">11. Gable House</option>
+          </select>
+        </div>
+
+        <!-- Base a -->
+        <div class="flex flex-col gap-0.5">
+          <div class="flex justify-between items-center">
+            <label id="lblA" class="text-[10px] font-bold text-slate-500 uppercase">Base a (mm)</label>
+            <input id="numA" type="number" min="20" max="70" value="40" class="w-12 h-5 px-1 text-right font-mono-num text-[11px] font-semibold rounded border border-slate-300 bg-slate-50" />
+          </div>
+          <input id="rngA" type="range" min="20" max="70" value="40" class="w-full" />
+        </div>
+
+        <!-- Depth b -->
+        <div class="flex flex-col gap-0.5">
+          <div class="flex justify-between items-center">
+            <label class="text-[10px] font-bold text-slate-500 uppercase">Depth b (mm)</label>
+            <input id="numB" type="number" min="20" max="70" value="40" class="w-12 h-5 px-1 text-right font-mono-num text-[11px] font-semibold rounded border border-slate-300 bg-slate-50" />
+          </div>
+          <input id="rngB" type="range" min="20" max="70" value="40" class="w-full" />
+        </div>
+
+        <!-- Height H -->
+        <div class="flex flex-col gap-0.5">
+          <div class="flex justify-between items-center">
+            <label class="text-[10px] font-bold text-slate-500 uppercase">Height H (mm)</label>
+            <input id="numH" type="number" min="25" max="90" value="60" class="w-12 h-5 px-1 text-right font-mono-num text-[11px] font-semibold rounded border border-slate-300 bg-slate-50" />
+          </div>
+          <input id="rngH" type="range" min="25" max="90" value="60" class="w-full" />
+        </div>
+
+        <!-- Angle theta -->
+        <div class="flex flex-col gap-0.5">
+          <div class="flex justify-between items-center">
+            <label class="text-[10px] font-bold text-slate-500 uppercase">Angle θ (°)</label>
+            <input id="numTheta" type="number" min="0" max="85" value="30" class="w-12 h-5 px-1 text-right font-mono-num text-[11px] font-semibold rounded border border-slate-300 bg-slate-50" />
+          </div>
+          <input id="rngTheta" type="range" min="0" max="85" value="30" class="w-full" />
+        </div>
+
+        <!-- Dist behind PP d_obj -->
+        <div class="flex flex-col gap-0.5">
+          <div class="flex justify-between items-center">
+            <label class="text-[10px] font-bold text-slate-500 uppercase">Dist PP d_obj</label>
+            <input id="numDObj" type="number" min="-25" max="80" value="0" class="w-12 h-5 px-1 text-right font-mono-num text-[11px] font-semibold rounded border border-slate-300 bg-slate-50" />
+          </div>
+          <input id="rngDObj" type="range" min="-25" max="80" value="0" class="w-full" />
+        </div>
+
+        <!-- Elevation z0 -->
+        <div class="flex flex-col gap-0.5">
+          <div class="flex justify-between items-center">
+            <label class="text-[10px] font-bold text-slate-500 uppercase">Elev z₀ (mm)</label>
+            <input id="numZ0" type="number" min="0" max="40" value="0" class="w-12 h-5 px-1 text-right font-mono-num text-[11px] font-semibold rounded border border-slate-300 bg-slate-50" />
+          </div>
+          <input id="rngZ0" type="range" min="0" max="40" value="0" class="w-full" />
+        </div>
+
+        <!-- SP Distance d_sp -->
+        <div class="flex flex-col gap-0.5">
+          <div class="flex justify-between items-center">
+            <label class="text-[10px] font-bold text-slate-500 uppercase">SP Dist d_sp</label>
+            <input id="numDSP" type="number" min="45" max="180" value="95" class="w-12 h-5 px-1 text-right font-mono-num text-[11px] font-semibold rounded border border-slate-300 bg-slate-50" />
+          </div>
+          <input id="rngDSP" type="range" min="45" max="180" value="95" class="w-full" />
+        </div>
+
+        <!-- Eye Height h_s -->
+        <div class="flex flex-col gap-0.5">
+          <div class="flex justify-between items-center">
+            <label class="text-[10px] font-bold text-slate-500 uppercase">Eye h_s (mm)</label>
+            <input id="numHS" type="number" min="10" max="140" value="75" class="w-12 h-5 px-1 text-right font-mono-num text-[11px] font-semibold rounded border border-slate-300 bg-slate-50" />
+          </div>
+          <input id="rngHS" type="range" min="10" max="140" value="75" class="w-full" />
+        </div>
+
+        <!-- Lateral Offset x_s -->
+        <div class="flex flex-col gap-0.5">
+          <div class="flex justify-between items-center">
+            <label class="text-[10px] font-bold text-slate-500 uppercase">Eye Offset x_s</label>
+            <input id="numXS" type="number" min="-80" max="80" value="0" class="w-12 h-5 px-1 text-right font-mono-num text-[11px] font-semibold rounded border border-slate-300 bg-slate-50" />
+          </div>
+          <input id="rngXS" type="range" min="-80" max="80" value="0" class="w-full" />
+        </div>
+
+        <!-- 3D Solid Opacity -->
+        <div class="flex flex-col gap-0.5">
+          <div class="flex justify-between items-center">
+            <label class="text-[10px] font-bold text-slate-500 uppercase">3D Opacity</label>
+            <span id="valOp3D" class="font-mono-num text-[10px] font-bold text-slate-700">92%</span>
+          </div>
+          <input id="rngOp3D" type="range" min="15" max="100" value="92" class="w-full" />
+        </div>
+
+        <!-- Visual Toggles -->
+        <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] font-semibold text-slate-700">
+          <label class="flex items-center gap-1 cursor-pointer"><input id="chk3DRays" type="checkbox" checked class="rounded text-blue-600" /> 3D Rays</label>
+          <label class="flex items-center gap-1 cursor-pointer"><input id="chk3DLabels" type="checkbox" checked class="rounded text-blue-600" /> 3D Labels</label>
+          <label class="flex items-center gap-1 cursor-pointer"><input id="chkShading2D" type="checkbox" checked class="rounded text-blue-600" /> Shading</label>
+          <label class="flex items-center gap-1 cursor-pointer"><input id="chkHidden2D" type="checkbox" checked class="rounded text-blue-600" /> Hidden</label>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. CONSTANTS, ARCHITECTURAL PALETTE & STATE
+      // =========================================================================
+      const SOLID_NAMES = {
+        square_prism: 'Square Prism',
+        rect_prism: 'Rectangular Prism',
+        cube: 'Cube',
+        hex_prism: 'Hexagonal Prism',
+        square_pyramid: 'Square Pyramid',
+        hex_pyramid: 'Hexagonal Pyramid',
+        cylinder: 'Cylinder',
+        cone: 'Cone',
+        frustum_sq_pyramid: 'Frustum of Sq. Pyramid',
+        stepped_l_block: 'Stepped L-Block',
+        gable_house: 'Gable House'
+      };
+
+      const METHOD_NAMES = {
+        ray_fv: 'Visual Ray (Top + Front View)',
+        ray_sv: 'Visual Ray (Top + Side View)',
+        vp: 'Vanishing Point Method'
+      };
+
+      const STEP_THEORY = [
+        'Step 1: Establish Datum Lines (PP, HL, GL) & Station Point (s, s\', s\'\')',
+        'Step 2: Draw Orthographic Reference Views (Top View Plan & Front/Side Elevation)',
+        'Step 3: Cast Visual Rays to s / s\' / s\'\' (or Parallel Rays to V_L, V_R & LOH)',
+        'Step 4: Mark Piercing Points p₁ on PP & Drop/Project Construction Lines',
+        'Step 5: Construct Bold Visible Perspective Outlines & Architectural Face Shading',
+        'Step 6: Complete Dashed Hidden Edges & Non-Overlapping Smart Vertex Labels'
+      ];
+
+      // Refined Modern Architectural CAD Palette
+      const ARCH_PALETTE = {
+        bottom: 0x64748b, // architectural slate
+        top: 0xd97706,    // warm ochre
+        roof: 0xc2410c,   // terracotta
+        sides: [0x4f46e5, 0x0d9488, 0x2563eb, 0x059669, 0xd97706, 0x7c3aed]
+      };
+
+      const PRESETS = {
+        touching: { solid: 'square_prism', a: 40, b: 40, H: 60, theta: 30, d_obj: 0, z0: 0, d_sp: 95, h_s: 75, x_s: 0, method: 'ray_sv' },
+        behind: { solid: 'rect_prism', a: 46, b: 30, H: 60, theta: 30, d_obj: 22, z0: 0, d_sp: 100, h_s: 75, x_s: 0, method: 'vp' },
+        onept: { solid: 'gable_house', a: 44, b: 36, H: 62, theta: 0, d_obj: 15, z0: 0, d_sp: 95, h_s: 72, x_s: 20, method: 'vp' },
+        straddling: { solid: 'cube', a: 44, b: 44, H: 44, theta: 35, d_obj: -16, z0: 0, d_sp: 100, h_s: 72, x_s: 0, method: 'ray_fv' },
+        bird: { solid: 'cylinder', a: 44, b: 44, H: 60, theta: 0, d_obj: 12, z0: 0, d_sp: 95, h_s: 120, x_s: 0, method: 'ray_sv' },
+        worm: { solid: 'stepped_l_block', a: 48, b: 34, H: 56, theta: 30, d_obj: 10, z0: 0, d_sp: 100, h_s: 18, x_s: -12, method: 'ray_sv' },
+        elevated: { solid: 'square_pyramid', a: 44, b: 44, H: 58, theta: 30, d_obj: 10, z0: 24, d_sp: 100, h_s: 88, x_s: 15, method: 'vp' }
+      };
+
+      const state = {
+        solid: 'square_prism',
+        a: 40, b: 40, H: 60,
+        theta: 30,
+        d_obj: 0,
+        z0: 0,
+        d_sp: 95,
+        h_s: 75,
+        x_s: 0,
+        method: 'ray_sv', // 'ray_fv' | 'ray_sv' | 'vp'
+        rayMode: 'soft',  // 'soft' | 'trace' | 'off'
+        hoverIdx: -1,
+        lockedIdx: -1,
+        step: 6,
+        isPlaying: false,
+        playTimer: null,
+        viewMode: 'split',
+        dockCollapsed: false,
+        darkStudio3D: false,
+        showLabels2D: true,
+        showGrid2D: true,
+        showShading2D: true,
+        showHidden2D: true,
+        show3DRays: true,
+        show3DLabels: true,
+        opacity3D: 92
+      };
+
+      const cam2D = {
+        ppm: 1.7, panX: 0, panY: 0,
+        isDragging: false, lastX: 0, lastY: 0, pinchDist: 0, initialized: false
+      };
+
+      let sceneData = null;
+      let hitTargets2D = [];
+
+      function getActiveTraceIdx() {
+        if (state.lockedIdx >= 0) return state.lockedIdx;
+        if (state.hoverIdx >= 0) return state.hoverIdx;
+        if (state.rayMode === 'trace') return 0;
+        return -1;
+      }
+
+      // =========================================================================
+      // 2. WATERTIGHT B-REP, EXACT OCCLUSION & ANALYTICAL SILHOUETTE ENGINE
+      // =========================================================================
+      const vSub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
+      const vAdd = (a, b) => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
+      const vScale = (a, s) => ({ x: a.x * s, y: a.y * s, z: a.z * s });
+      const vDot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
+
+      function polyNormal(pts) {
+        let nx = 0, ny = 0, nz = 0;
+        for (let i = 0; i < pts.length; i++) {
+          const c = pts[i], n = pts[(i + 1) % pts.length];
+          nx += (c.y - n.y) * (c.z + n.z);
+          ny += (c.z - n.z) * (c.x + n.x);
+          nz += (c.x - n.x) * (c.y + n.y);
+        }
+        const len = Math.hypot(nx, ny, nz) || 1;
+        return { x: nx / len, y: ny / len, z: nz / len };
+      }
+
+      function buildBRep(rawFaces, ensureOutward = true) {
+        const verts = [], vMap = new Map();
+        const addV = (p) => {
+          const key = `${Math.round(p.x * 1000)},${Math.round(p.y * 1000)},${Math.round(p.z * 1000)}`;
+          if (vMap.has(key)) {
+            const idx = vMap.get(key);
+            if (p.label && !verts[idx].label) verts[idx].label = p.label;
+            return idx;
+          }
+          const idx = verts.length;
+          verts.push({ x: p.x, y: p.y, z: p.z, label: p.label || '' });
+          vMap.set(key, idx);
+          return idx;
+        };
+
+        const faces = [];
+        for (const rf of rawFaces) {
+          const idxs = [];
+          for (const p of rf.verts) {
+            const idx = addV(p);
+            if (idxs.length === 0 || idxs[idxs.length - 1] !== idx) idxs.push(idx);
+          }
+          if (idxs.length > 1 && idxs[0] === idxs[idxs.length - 1]) idxs.pop();
+          if (idxs.length >= 3) faces.push({ idxs, color: rf.color });
+        }
+
+        if (ensureOutward && verts.length > 0) {
+          let cx = 0, cy = 0, cz = 0;
+          for (const v of verts) { cx += v.x; cy += v.y; cz += v.z; }
+          cx /= verts.length; cy /= verts.length; cz /= verts.length;
+          for (const f of faces) {
+            const pts = f.idxs.map(i => verts[i]);
+            const n = polyNormal(pts);
+            let fx = 0, fy = 0, fz = 0;
+            for (const p of pts) { fx += p.x; fy += p.y; fz += p.z; }
+            fx /= pts.length; fy /= pts.length; fz /= pts.length;
+            if (vDot(n, { x: fx - cx, y: fy - cy, z: fz - cz }) < 0) f.idxs.reverse();
+          }
+        }
+
+        for (const f of faces) {
+          const pts = f.idxs.map(i => verts[i]);
+          f.normal = polyNormal(pts);
+          let fx = 0, fy = 0, fz = 0;
+          for (const p of pts) { fx += p.x; fy += p.y; fz += p.z; }
+          f.centroid = { x: fx / pts.length, y: fy / pts.length, z: fz / pts.length };
+        }
+
+        const eMap = new Map();
+        faces.forEach((f, fi) => {
+          for (let k = 0; k < f.idxs.length; k++) {
+            const i0 = f.idxs[k], i1 = f.idxs[(k + 1) % f.idxs.length];
+            const ek = i0 < i1 ? `${i0}_${i1}` : `${i1}_${i0}`;
+            if (!eMap.has(ek)) eMap.set(ek, { i0, i1, faces: [fi] });
+            else eMap.get(ek).faces.push(fi);
+          }
+        });
+        return { verts, faces, edges: Array.from(eMap.values()) };
+      }
+
+      function transformLocalPoints(pts, thetaRad, dObj, z0) {
+        const c = Math.cos(thetaRad), s = Math.sin(thetaRad);
+        const rot = pts.map(p => ({
+          x: p.x * c - p.y * s,
+          y: p.x * s + p.y * c,
+          z: p.z + z0,
+          label: p.label || ''
+        }));
+        let minY = Infinity, minX = Infinity, maxX = -Infinity;
+        for (const p of rot) {
+          if (p.y < minY) minY = p.y;
+          if (p.x < minX) minX = p.x;
+          if (p.x > maxX) maxX = p.x;
+        }
+        const midX = (minX + maxX) / 2;
+        const shiftY = dObj - minY;
+        return rot.map(p => ({ x: p.x - midX, y: p.y + shiftY, z: p.z, label: p.label }));
+      }
+
+      function projectPoint(p, S, d_sp_eff) {
+        const denom = Math.max(15, p.y + d_sp_eff);
+        const t = d_sp_eff / denom;
+        return { x: S.x + t * (p.x - S.x), z: S.z + t * (p.z - S.z), t };
+      }
+
+      function pointInPoly2D(px, pz, poly) {
+        let inside = false;
+        for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+          const xi = poly[i].x, zi = poly[i].z, xj = poly[j].x, zj = poly[j].z;
+          if (((zi > pz) !== (zj > pz)) && (px < ((xj - xi) * (pz - zi)) / (zj - zi + 1e-12) + xi)) inside = !inside;
+        }
+        return inside;
+      }
+
+      function segIntersect2D(a, b, c, d) {
+        const rX = b.x - a.x, rZ = b.z - a.z, sX = d.x - c.x, sZ = d.z - c.z;
+        const denom = rX * sZ - rZ * sX;
+        if (Math.abs(denom) < 1e-9) return null;
+        const qpX = c.x - a.x, qpZ = c.z - a.z;
+        const u = (qpX * sZ - qpZ * sX) / denom;
+        const v = (qpX * rZ - qpZ * rX) / denom;
+        return (u > 1e-5 && u < 1 - 1e-5 && v >= -1e-5 && v <= 1 + 1e-5) ? u : null;
+      }
+
+      /**
+       * Exact Perspective Visibility & Homogeneous Non-Convex Occlusion Splitting
+       */
+      function computeBRepPerspective(brep, S, d_sp_eff) {
+        const projVerts = brep.verts.map(v => projectPoint(v, S, d_sp_eff));
+        const frontFaces = [];
+        const faceFront = brep.faces.map((f, fi) => {
+          const isFront = vDot(f.normal, vSub(S, brep.verts[f.idxs[0]])) > 1e-5;
+          if (isFront) {
+            frontFaces.push({
+              fi, normal: f.normal, color: f.color,
+              p0: brep.verts[f.idxs[0]],
+              poly2D: f.idxs.map(i => projVerts[i])
+            });
+          }
+          return isFront;
+        });
+
+        const visible = [], hidden = [];
+        for (const e of brep.edges) {
+          const A3 = brep.verts[e.i0], B3 = brep.verts[e.i1];
+          const A2 = projVerts[e.i0], B2 = projVerts[e.i1];
+          if (!e.faces.some(fi => faceFront[fi])) {
+            hidden.push([A2, B2]);
+            continue;
+          }
+
+          const splits = [0, 1];
+          for (const ff of frontFaces) {
+            if (e.faces.includes(ff.fi)) continue;
+            const poly = ff.poly2D;
+            for (let k = 0; k < poly.length; k++) {
+              const s = segIntersect2D(A2, B2, poly[k], poly[(k + 1) % poly.length]);
+              if (s !== null) splits.push(s);
+            }
+          }
+          splits.sort((a, b) => a - b);
+          const uniq = [splits[0]];
+          for (let i = 1; i < splits.length; i++) if (splits[i] - uniq[uniq.length - 1] > 1e-4) uniq.push(splits[i]);
+
+          for (let i = 0; i < uniq.length - 1; i++) {
+            const s0 = uniq[i], s1 = uniq[i + 1], sm = (s0 + s1) * 0.5;
+            const P2m = { x: A2.x + sm * (B2.x - A2.x), z: A2.z + sm * (B2.z - A2.z) };
+            const P2_0 = { x: A2.x + s0 * (B2.x - A2.x), z: A2.z + s0 * (B2.z - A2.z) };
+            const P2_1 = { x: A2.x + s1 * (B2.x - A2.x), z: A2.z + s1 * (B2.z - A2.z) };
+            // Exact homogeneous depth interpolation: u = (s*wA)/((1-s)*wB + s*wA) where w = y + d_sp
+            const wA = A3.y + d_sp_eff, wB = B3.y + d_sp_eff;
+            const u3D = (sm * wA) / (((1 - sm) * wB + sm * wA) || 1);
+            const P3m = { x: A3.x + u3D * (B3.x - A3.x), y: A3.y + u3D * (B3.y - A3.y), z: A3.z + u3D * (B3.z - A3.z) };
+            const rayDir = vSub(P3m, S);
+
+            let occluded = false;
+            for (const ff of frontFaces) {
+              if (e.faces.includes(ff.fi)) continue;
+              if (!pointInPoly2D(P2m.x, P2m.z, ff.poly2D)) continue;
+              const denom = vDot(ff.normal, rayDir);
+              if (Math.abs(denom) < 1e-7) continue;
+              const lambdaFace = vDot(ff.normal, vSub(ff.p0, S)) / denom;
+              if (lambdaFace > 0 && lambdaFace < 1 - 1e-3) { occluded = true; break; }
+            }
+            if (occluded) hidden.push([P2_0, P2_1]); else visible.push([P2_0, P2_1]);
+          }
+        }
+        return { projVerts, visible, hidden, frontFaces };
+      }
+
+      /**
+       * Exact Analytical Silhouette Solver for Cylinder & Cone
+       */
+      function computeCurvedPerspective(c, S, d_sp_eff) {
+        const visible = [], hidden = [], keyPts = [];
+        const sampleArc = (zVal, p0, p1, steps = 56) => {
+          let span = p1 - p0;
+          while (span < 0) span += Math.PI * 2;
+          while (span > Math.PI * 2) span -= Math.PI * 2;
+          const pts = [];
+          for (let i = 0; i <= steps; i++) {
+            const phi = p0 + (i / steps) * span;
+            pts.push(projectPoint({ x: c.cx + c.R * Math.cos(phi), y: c.cy + c.R * Math.sin(phi), z: zVal }, S, d_sp_eff));
+          }
+          const segs = [];
+          for (let i = 0; i < pts.length - 1; i++) segs.push([pts[i], pts[i + 1]]);
+          return segs;
+        };
+        const sampleFull = (zVal, steps = 72) => {
+          const pts = [];
+          for (let i = 0; i <= steps; i++) {
+            const phi = (i / steps) * Math.PI * 2;
+            pts.push(projectPoint({ x: c.cx + c.R * Math.cos(phi), y: c.cy + c.R * Math.sin(phi), z: zVal }, S, d_sp_eff));
+          }
+          const segs = [];
+          for (let i = 0; i < pts.length - 1; i++) segs.push([pts[i], pts[i + 1]]);
+          return segs;
+        };
+
+        if (c.type === 'cylinder') {
+          const dx = c.cx - S.x, dy = c.cy + d_sp_eff;
+          const D = Math.hypot(dx, dy) || 1;
+          const baseAng = Math.atan2(dy, dx);
+          const delta = Math.PI - Math.acos(Math.min(0.999, c.R / Math.max(D, c.R + 0.1)));
+          const phi1 = baseAng - delta, phi2 = baseAng + delta;
+          [phi1, phi2].forEach((phi, idx) => {
+            const b3 = { x: c.cx + c.R * Math.cos(phi), y: c.cy + c.R * Math.sin(phi), z: c.z0, label: idx === 0 ? 'a' : 'b' };
+            const t3 = { x: c.cx + c.R * Math.cos(phi), y: c.cy + c.R * Math.sin(phi), z: c.z1, label: idx === 0 ? '1' : '2' };
+            visible.push([projectPoint(b3, S, d_sp_eff), projectPoint(t3, S, d_sp_eff)]);
+            keyPts.push(b3, t3);
+          });
+          // Front arc is from phi2 to phi1 + 2PI (facing S at y = -d_sp)
+          const midFront = (phi1 + phi2) * 0.5;
+          const frontDot = Math.cos(midFront) * (S.x - c.cx) + Math.sin(midFront) * (S.y - c.cy);
+          const fStart = frontDot > 0 ? phi1 : phi2;
+          const fEnd = frontDot > 0 ? phi2 : phi1 + Math.PI * 2;
+          const bStart = fEnd, bEnd = fStart + Math.PI * 2;
+
+          if (S.z > c.z1) visible.push(...sampleFull(c.z1));
+          else { visible.push(...sampleArc(c.z1, fStart, fEnd)); hidden.push(...sampleArc(c.z1, bStart, bEnd)); }
+          if (S.z < c.z0) visible.push(...sampleFull(c.z0));
+          else { visible.push(...sampleArc(c.z0, fStart, fEnd)); hidden.push(...sampleArc(c.z0, bStart, bEnd)); }
+        } else {
+          // Exact Cone 3D Tangent Plane Intersection Q with base plane z = z0
+          const H = c.z1 - c.z0;
+          const A3 = { x: c.cx, y: c.cy, z: c.z1, label: 'o' };
+          const A2 = projectPoint(A3, S, d_sp_eff);
+          keyPts.push(A3);
+
+          let phi1 = null, phi2 = null;
+          if (Math.abs(S.z - c.z1) > 1e-4) {
+            const tQ = (c.z0 - c.z1) / (S.z - c.z1);
+            const Qx = c.cx + tQ * (S.x - c.cx);
+            const Qy = c.cy + tQ * (S.y - c.cy);
+            const DQ = Math.hypot(Qx - c.cx, Qy - c.cy);
+            if (DQ > c.R + 1e-4) {
+              const angQ = Math.atan2(Qy - c.cy, Qx - c.cx);
+              const dPhi = Math.acos(c.R / DQ);
+              phi1 = angQ - dPhi; phi2 = angQ + dPhi;
+            }
+          } else {
+            const angS = Math.atan2(S.y - c.cy, S.x - c.cx);
+            phi1 = angS - Math.PI / 2; phi2 = angS + Math.PI / 2;
+          }
+
+          if (phi1 !== null) {
+            [phi1, phi2].forEach((phi, idx) => {
+              const b3 = { x: c.cx + c.R * Math.cos(phi), y: c.cy + c.R * Math.sin(phi), z: c.z0, label: idx === 0 ? 'a' : 'b' };
+              visible.push([projectPoint(b3, S, d_sp_eff), A2]);
+              keyPts.push(b3);
+            });
+            // Test cone outward normal (cos phi, sin phi, R/H) at midpoint of arc [phi1, phi2]
+            const mid = (phi1 + phi2) * 0.5;
+            const pMid = { x: c.cx + c.R * Math.cos(mid), y: c.cy + c.R * Math.sin(mid), z: c.z0 };
+            const nMid = { x: Math.cos(mid), y: Math.sin(mid), z: c.R / H };
+            const isFront = vDot(nMid, vSub(S, pMid)) > 0;
+            const fStart = isFront ? phi1 : phi2, fEnd = isFront ? phi2 : phi1 + Math.PI * 2;
+            const bStart = fEnd, bEnd = fStart + Math.PI * 2;
+            if (S.z < c.z0) visible.push(...sampleFull(c.z0));
+            else { visible.push(...sampleArc(c.z0, fStart, fEnd)); hidden.push(...sampleArc(c.z0, bStart, bEnd)); }
+          } else {
+            visible.push(...sampleFull(c.z0));
+          }
+        }
+        return { visible, hidden, keyPts, projVerts: keyPts.map(p => projectPoint(p, S, d_sp_eff)) };
+      }
+
+      // =========================================================================
+      // 3. MASTER 11-SOLID SCENE BUILDER
+      // =========================================================================
+      function buildSceneData() {
+        const t = state.solid;
+        const a = state.a, b = state.b, H = (t === 'cube') ? a : state.H;
+        const thetaRad = (state.theta * Math.PI) / 180;
+        const dObj = state.d_obj, z0 = state.z0;
+
+        let brep = null, curved = null;
+        const trueHeights = [z0, z0 + H];
+
+        const makePrism = (ring, botLbls, topLbls) => {
+          const pts = [
+            ...ring.map((p, i) => ({ x: p.x, y: p.y, z: 0, label: botLbls[i] })),
+            ...ring.map((p, i) => ({ x: p.x, y: p.y, z: H, label: topLbls[i] }))
+          ];
+          const w = transformLocalPoints(pts, thetaRad, dObj, z0);
+          const n = ring.length, bot = w.slice(0, n), top = w.slice(n);
+          const rf = [{ verts: [...bot].reverse(), color: ARCH_PALETTE.bottom }, { verts: top, color: ARCH_PALETTE.top }];
+          for (let i = 0; i < n; i++) {
+            const j = (i + 1) % n;
+            rf.push({ verts: [bot[i], bot[j], top[j], top[i]], color: ARCH_PALETTE.sides[i % 6] });
+          }
+          return buildBRep(rf, true);
+        };
+
+        if (t === 'square_prism' || t === 'cube') {
+          brep = makePrism([{ x: 0, y: 0 }, { x: a, y: 0 }, { x: a, y: a }, { x: 0, y: a }], ['a', 'b', 'c', 'd'], ['1', '2', '3', '4']);
+        } else if (t === 'rect_prism') {
+          brep = makePrism([{ x: 0, y: 0 }, { x: a, y: 0 }, { x: a, y: b }, { x: 0, y: b }], ['a', 'b', 'c', 'd'], ['1', '2', '3', '4']);
+        } else if (t === 'hex_prism') {
+          const R = a * 0.62;
+          const ring = Array.from({ length: 6 }, (_, i) => ({ x: R * Math.cos((i * Math.PI) / 3), y: R * Math.sin((i * Math.PI) / 3) }));
+          brep = makePrism(ring, ['a', 'b', 'c', 'd', 'e', 'f'], ['1', '2', '3', '4', '5', '6']);
+        } else if (t === 'square_pyramid') {
+          const pts = [
+            { x: 0, y: 0, z: 0, label: 'a' }, { x: a, y: 0, z: 0, label: 'b' },
+            { x: a, y: a, z: 0, label: 'c' }, { x: 0, y: a, z: 0, label: 'd' },
+            { x: a / 2, y: a / 2, z: H, label: 'o' }
+          ];
+          const w = transformLocalPoints(pts, thetaRad, dObj, z0);
+          const rf = [{ verts: [w[3], w[2], w[1], w[0]], color: ARCH_PALETTE.bottom }];
+          for (let i = 0; i < 4; i++) rf.push({ verts: [w[i], w[(i + 1) % 4], w[4]], color: ARCH_PALETTE.sides[i] });
+          brep = buildBRep(rf, true);
+        } else if (t === 'hex_pyramid') {
+          const R = a * 0.62, lbls = ['a', 'b', 'c', 'd', 'e', 'f'];
+          const pts = lbls.map((l, i) => ({ x: R * Math.cos((i * Math.PI) / 3), y: R * Math.sin((i * Math.PI) / 3), z: 0, label: l }));
+          pts.push({ x: 0, y: 0, z: H, label: 'o' });
+          const w = transformLocalPoints(pts, thetaRad, dObj, z0);
+          const rf = [{ verts: w.slice(0, 6).reverse(), color: ARCH_PALETTE.bottom }];
+          for (let i = 0; i < 6; i++) rf.push({ verts: [w[i], w[(i + 1) % 6], w[6]], color: ARCH_PALETTE.sides[i] });
+          brep = buildBRep(rf, true);
+        } else if (t === 'frustum_sq_pyramid') {
+          const a2 = a * 0.52, off = (a - a2) / 2;
+          const pts = [
+            { x: 0, y: 0, z: 0, label: 'a' }, { x: a, y: 0, z: 0, label: 'b' },
+            { x: a, y: a, z: 0, label: 'c' }, { x: 0, y: a, z: 0, label: 'd' },
+            { x: off, y: off, z: H, label: '1' }, { x: a - off, y: off, z: H, label: '2' },
+            { x: a - off, y: a - off, z: H, label: '3' }, { x: off, y: a - off, z: H, label: '4' }
+          ];
+          const w = transformLocalPoints(pts, thetaRad, dObj, z0);
+          const rf = [{ verts: [w[3], w[2], w[1], w[0]], color: ARCH_PALETTE.bottom }, { verts: [w[4], w[5], w[6], w[7]], color: ARCH_PALETTE.top }];
+          for (let i = 0; i < 4; i++) {
+            const j = (i + 1) % 4;
+            rf.push({ verts: [w[i], w[j], w[4 + j], w[4 + i]], color: ARCH_PALETTE.sides[i] });
+          }
+          brep = buildBRep(rf, true);
+        } else if (t === 'stepped_l_block') {
+          const L1 = a * 0.46, H1 = H * 0.48;
+          trueHeights.push(z0 + H1);
+          const pts = [
+            { x: 0, y: 0, z: 0, label: 'a' }, { x: a, y: 0, z: 0, label: 'b' },
+            { x: a, y: 0, z: H1, label: '2' }, { x: L1, y: 0, z: H1, label: '3' },
+            { x: L1, y: 0, z: H, label: '4' }, { x: 0, y: 0, z: H, label: '1' },
+            { x: 0, y: b, z: 0, label: 'd' }, { x: a, y: b, z: 0, label: 'c' },
+            { x: a, y: b, z: H1, label: '6' }, { x: L1, y: b, z: H1, label: '7' },
+            { x: L1, y: b, z: H, label: '8' }, { x: 0, y: b, z: H, label: '5' }
+          ];
+          const w = transformLocalPoints(pts, thetaRad, dObj, z0);
+          const rf = [
+            { verts: [w[0], w[1], w[2], w[3], w[4], w[5]], color: ARCH_PALETTE.sides[0] },
+            { verts: [w[6], w[11], w[10], w[9], w[8], w[7]], color: ARCH_PALETTE.sides[1] },
+            { verts: [w[0], w[6], w[7], w[1]], color: ARCH_PALETTE.bottom },
+            { verts: [w[0], w[5], w[11], w[6]], color: ARCH_PALETTE.sides[2] },
+            { verts: [w[1], w[7], w[8], w[2]], color: ARCH_PALETTE.sides[3] },
+            { verts: [w[2], w[8], w[9], w[3]], color: ARCH_PALETTE.top },
+            { verts: [w[3], w[9], w[10], w[4]], color: ARCH_PALETTE.sides[4] },
+            { verts: [w[4], w[10], w[11], w[5]], color: ARCH_PALETTE.top }
+          ];
+          brep = buildBRep(rf, false);
+        } else if (t === 'gable_house') {
+          const wallH = H * 0.62;
+          trueHeights.push(z0 + wallH);
+          const pts = [
+            { x: 0, y: 0, z: 0, label: 'a' }, { x: a, y: 0, z: 0, label: 'b' },
+            { x: a, y: b, z: 0, label: 'c' }, { x: 0, y: b, z: 0, label: 'd' },
+            { x: 0, y: 0, z: wallH, label: '1' }, { x: a, y: 0, z: wallH, label: '2' },
+            { x: a, y: b, z: wallH, label: '3' }, { x: 0, y: b, z: wallH, label: '4' },
+            { x: a / 2, y: 0, z: H, label: 'r1' }, { x: a / 2, y: b, z: H, label: 'r2' }
+          ];
+          const w = transformLocalPoints(pts, thetaRad, dObj, z0);
+          const rf = [
+            { verts: [w[0], w[3], w[2], w[1]], color: ARCH_PALETTE.bottom },
+            { verts: [w[0], w[1], w[5], w[8], w[4]], color: ARCH_PALETTE.sides[0] },
+            { verts: [w[2], w[3], w[7], w[9], w[6]], color: ARCH_PALETTE.sides[1] },
+            { verts: [w[1], w[2], w[6], w[5]], color: ARCH_PALETTE.sides[2] },
+            { verts: [w[3], w[0], w[4], w[7]], color: ARCH_PALETTE.sides[3] },
+            { verts: [w[5], w[6], w[9], w[8]], color: ARCH_PALETTE.roof },
+            { verts: [w[7], w[4], w[8], w[9]], color: ARCH_PALETTE.top }
+          ];
+          brep = buildBRep(rf, false);
+        } else if (t === 'cylinder' || t === 'cone') {
+          const R = a / 2;
+          curved = { type: t, cx: 0, cy: dObj + R, R, z0, z1: z0 + H };
+        }
+
+        // Compute object bounds first so we can clamp d_sp safely
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+        const all3 = brep ? brep.verts : [
+          { x: curved.cx - curved.R, y: curved.cy - curved.R, z: curved.z0 },
+          { x: curved.cx + curved.R, y: curved.cy + curved.R, z: curved.z1 }
+        ];
+        for (const p of all3) {
+          if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+          if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
+          if (p.z < minZ) minZ = p.z; if (p.z > maxZ) maxZ = p.z;
+        }
+
+        const d_sp_eff = Math.max(state.d_sp, -minY + 25, 45);
+        const clamped = d_sp_eff > state.d_sp + 0.01;
+        const S = { x: state.x_s, y: -d_sp_eff, z: state.h_s };
+
+        const persp = brep ? computeBRepPerspective(brep, S, d_sp_eff) : computeCurvedPerspective(curved, S, d_sp_eff);
+        const traceVerts = brep ? brep.verts : persp.keyPts;
+
+        let minPX = Infinity, maxPX = -Infinity, minPZ = Infinity, maxPZ = -Infinity;
+        for (const [p1, p2] of [...persp.visible, ...persp.hidden]) {
+          minPX = Math.min(minPX, p1.x, p2.x); maxPX = Math.max(maxPX, p1.x, p2.x);
+          minPZ = Math.min(minPZ, p1.z, p2.z); maxPZ = Math.max(maxPZ, p1.z, p2.z);
+        }
+
+        // Vanishing Points & Exact Line of True Heights (LOH)
+        const isOnePt = state.theta < 0.5 || state.theta > 89.5;
+        let vpC = null, vpL = null, vpR = null;
+        if (isOnePt) {
+          vpC = { x: S.x, z: S.z };
+        } else {
+          vpL = { x: S.x - d_sp_eff * Math.tan(thetaRad), z: S.z };
+          vpR = { x: S.x + d_sp_eff / Math.tan(thetaRad), z: S.z };
+        }
+
+        // Compute exact LOH piercing point(s) M_R (and M_L if behind/straddling PP)
+        const lohList = [];
+        let refCorner = { x: minX, y: minY };
+        if (brep) {
+          let best = brep.verts[0];
+          for (const v of brep.verts) if (v.z <= minZ + 0.1 && v.y < best.y) best = v;
+          refCorner = { x: best.x, y: best.y };
+        } else {
+          refCorner = { x: curved.cx - curved.R, y: curved.cy - curved.R };
+        }
+
+        if (isOnePt || Math.abs(refCorner.y) < 0.15) {
+          lohList.push({ x: refCorner.x, fromX: refCorner.x, fromY: refCorner.y, label: 'M' });
+        } else {
+          const xMR = refCorner.x - refCorner.y / Math.tan(thetaRad);
+          const xML = refCorner.x + refCorner.y * Math.tan(thetaRad);
+          lohList.push({ x: xMR, fromX: refCorner.x, fromY: refCorner.y, label: 'M_R', toVP: 'R' });
+          if (Math.abs(xML - xMR) > 2) {
+            lohList.push({ x: xML, fromX: refCorner.x, fromY: refCorner.y, label: 'M_L', toVP: 'L' });
+          }
+        }
+
+        return {
+          solid: t, name: SOLID_NAMES[t], H, brep, curved, S, d_sp_eff, clamped,
+          persp, traceVerts, trueHeights,
+          bbox: { minX, maxX, minY, maxY, minZ, maxZ },
+          pbbox: { minPX, maxPX, minPZ, maxPZ },
+          isOnePt, vpC, vpL, vpR, lohList
+        };
+      }
+
+      // =========================================================================
+      // 4. 2D DRAFTING SHEET RENDERER (ALL 3 TEXTBOOK METHODS, ZERO OVERLAP)
+      // =========================================================================
+      const canvas2D = document.getElementById('canvas2D');
+      const ctx2D = canvas2D.getContext('2d');
+
+      function getSheetLayout(sd) {
+        const yPP = 0;
+        const maxY_TV = Math.max(sd.d_sp_eff, -sd.bbox.minY);
+        const yGL = maxY_TV + 26 + Math.max(sd.bbox.maxZ, sd.pbbox.maxPZ, state.h_s) + 18;
+        const yHL = yGL - state.h_s;
+        const x_s2 = Math.max(sd.bbox.maxX, sd.pbbox.maxPX, state.x_s) + 46;
+        const x_PP2 = x_s2 + sd.d_sp_eff;
+        return { yPP, yHL, yGL, x_s2, x_PP2 };
+      }
+
+      const w2s = (wx, wy) => ({ x: cam2D.panX + wx * cam2D.ppm, y: cam2D.panY + wy * cam2D.ppm });
+
+      function fit2D(mode = 'all') {
+        if (!sceneData) return;
+        const rect = canvas2D.parentElement.getBoundingClientRect();
+        if (rect.width < 20 || rect.height < 20) return;
+        const sd = sceneData, lay = getSheetLayout(sd);
+
+        let minX, maxX, minY, maxY;
+        if (mode === 'persp') {
+          minX = Math.min(sd.pbbox.minPX, sd.bbox.minX, state.x_s) - 28;
+          maxX = Math.max(sd.pbbox.maxPX, sd.bbox.maxX, state.x_s) + 28;
+          minY = lay.yGL - Math.max(state.h_s, sd.pbbox.maxPZ, sd.bbox.maxZ) - 22;
+          maxY = lay.yGL + 24;
+        } else {
+          minX = Math.min(sd.bbox.minX, sd.pbbox.minPX, state.x_s) - 34;
+          maxX = Math.max(sd.bbox.maxX, sd.pbbox.maxPX, state.x_s) + 34;
+          if (state.method === 'ray_sv') {
+            maxX = Math.max(maxX, lay.x_PP2 + sd.bbox.maxY + 30);
+          } else if (state.method === 'vp' && mode === 'fit_vp') {
+            if (sd.vpL) minX = Math.min(minX, sd.vpL.x - 24);
+            if (sd.vpR) maxX = Math.max(maxX, sd.vpR.x + 24);
+          } else if (state.method === 'vp') {
+            if (sd.vpL && Math.abs(sd.vpL.x) < 200) minX = Math.min(minX, sd.vpL.x - 20);
+            if (sd.vpR && Math.abs(sd.vpR.x) < 200) maxX = Math.max(maxX, sd.vpR.x + 20);
+          }
+          minY = -sd.bbox.maxY - 28;
+          maxY = lay.yGL + 30;
+        }
+
+        const sw = Math.max(20, maxX - minX), sh = Math.max(20, maxY - minY);
+        cam2D.ppm = Math.max(0.22, Math.min(4.2, Math.min((rect.width * 0.88) / sw, (rect.height * 0.82) / sh)));
+        cam2D.panX = rect.width * 0.5 - ((minX + maxX) / 2) * cam2D.ppm;
+        cam2D.panY = rect.height * 0.51 - ((minY + maxY) / 2) * cam2D.ppm;
+        draw2D();
+      }
+
+      function resize2D() {
+        const rect = canvas2D.parentElement.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas2D.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas2D.height = Math.max(1, Math.floor(rect.height * dpr));
+        if (!cam2D.initialized && rect.width > 20 && rect.height > 20) {
+          fit2D('all');
+          cam2D.initialized = true;
+        }
+        draw2D();
+      }
+
+      function drawPill(ctx, x, y, text, bg, fg, border = null) {
+        ctx.save();
+        ctx.font = '700 9.5px Inter, sans-serif';
+        const tw = ctx.measureText(text).width + 10, th = 16;
+        ctx.fillStyle = bg;
+        ctx.beginPath(); ctx.roundRect(x, y - th / 2, tw, th, 4); ctx.fill();
+        if (border) { ctx.strokeStyle = border; ctx.lineWidth = 0.8; ctx.stroke(); }
+        ctx.fillStyle = fg; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText(text, x + 5, y + 0.5);
+        ctx.restore();
+      }
+
+      function drawDot(ctx, p, color, label = '', dx = 7, dy = -6) {
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 3.6, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4; ctx.stroke();
+        if (state.showLabels2D && label) {
+          ctx.font = '700 9.5px Inter, sans-serif';
+          ctx.fillStyle = color;
+          ctx.fillText(label, p.x + dx, p.y + dy);
+        }
+        ctx.restore();
+      }
+
+      function drawSmartLabels(ctx, items, color, cx, cy) {
+        if (!state.showLabels2D || items.length === 0) return;
+        const groups = [];
+        for (const it of items) {
+          let found = null;
+          for (const g of groups) if (Math.hypot(g.x - it.x, g.y - it.y) < 4.5) { found = g; break; }
+          if (found) found.labels.push(it.label);
+          else groups.push({ x: it.x, y: it.y, labels: [it.label] });
+        }
+        const boxes = groups.map(g => {
+          const uniq = [...new Set(g.labels)];
+          const text = uniq.length === 1 ? uniq[0] : `${uniq[0]}(${uniq.slice(1).join(',')})`;
+          const dx = g.x - cx, dy = g.y - cy, len = Math.hypot(dx, dy) || 1;
+          return { lx: g.x + (dx / len) * 12, ly: g.y + (dy / len) * 12, text, w: text.length * 6 + 6, h: 12 };
+        });
+        for (let iter = 0; iter < 6; iter++) {
+          for (let i = 0; i < boxes.length; i++) {
+            for (let j = i + 1; j < boxes.length; j++) {
+              const a = boxes[i], b = boxes[j];
+              const ox = (a.w + b.w) * 0.5 - Math.abs(a.lx - b.lx);
+              const oy = (a.h + b.h) * 0.5 - Math.abs(a.ly - b.ly);
+              if (ox > 0 && oy > 0) {
+                if (ox < oy) { const s = a.lx <= b.lx ? -1 : 1; a.lx += s * ox * 0.52; b.lx -= s * ox * 0.52; }
+                else { const s = a.ly <= b.ly ? -1 : 1; a.ly += s * oy * 0.52; b.ly -= s * oy * 0.52; }
+              }
+            }
+          }
+        }
+        ctx.save();
+        ctx.font = '700 9.5px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        for (const b of boxes) {
+          ctx.fillStyle = 'rgba(252,252,249,0.88)';
+          ctx.fillRect(b.lx - b.w / 2, b.ly - b.h / 2, b.w, b.h);
+          ctx.fillStyle = color;
+          ctx.fillText(b.text, b.lx, b.ly);
+        }
+        ctx.restore();
+      }
+
+      /**
+       * Helper: pick farther endpoint from origin O among A and B (handles straddling PP cleanly)
+       */
+      function fartherFrom(O, A, B) {
+        const dA = (A.x - O.x) ** 2 + (A.y - O.y) ** 2;
+        const dB = (B.x - O.x) ** 2 + (B.y - O.y) ** 2;
+        return dA >= dB ? A : B;
+      }
+
+      function draw2D(exportMode = false) {
+        if (!sceneData) return;
+        const dpr = window.devicePixelRatio || 1;
+        const w = canvas2D.width / dpr, h = canvas2D.height / dpr;
+        const sd = sceneData, lay = getSheetLayout(sd), step = state.step;
+        const traceIdx = getActiveTraceIdx();
+        hitTargets2D = [];
+
+        ctx2D.save();
+        ctx2D.scale(dpr, dpr);
+
+        // Crisp Ivory Engineering Paper
+        ctx2D.fillStyle = exportMode ? '#ffffff' : '#fcfcf9';
+        ctx2D.fillRect(0, 0, w, h);
+
+        // Subtle Millimeter Grid
+        if (state.showGrid2D && !exportMode) {
+          const gs = 10 * cam2D.ppm;
+          if (gs >= 7) {
+            ctx2D.strokeStyle = '#eeefe9'; ctx2D.lineWidth = 0.8;
+            ctx2D.beginPath();
+            const sx = ((cam2D.panX % gs) + gs) % gs, sy = ((cam2D.panY % gs) + gs) % gs;
+            for (let gx = sx; gx < w; gx += gs) { ctx2D.moveTo(gx, 0); ctx2D.lineTo(gx, h); }
+            for (let gy = sy; gy < h; gy += gs) { ctx2D.moveTo(0, gy); ctx2D.lineTo(w, gy); }
+            ctx2D.stroke();
+          }
+        }
+
+        // Neat Engineering Drafting Border
+        ctx2D.strokeStyle = '#cbd5e1'; ctx2D.lineWidth = 1;
+        ctx2D.strokeRect(6, 6, w - 12, h - 12);
+
+        const lineLeft = Math.min(sd.bbox.minX, sd.pbbox.minPX, state.x_s) - 34;
+        const lineRight = Math.max(sd.bbox.maxX, sd.pbbox.maxPX, state.x_s, state.method === 'ray_sv' ? lay.x_PP2 + sd.bbox.maxY + 26 : 0) + 34;
+
+        // =====================================================================
+        // STEP 1: DATUM LINES (PP, PP', HL, GL) & STATION POINT (s, s', s'')
+        // =====================================================================
+        const ppL = w2s(lineLeft, lay.yPP), ppR = w2s(lineRight, lay.yPP);
+        const hlL = w2s(lineLeft, lay.yHL), hlR = w2s(lineRight, lay.yHL);
+        const glL = w2s(lineLeft, lay.yGL), glR = w2s(lineRight, lay.yGL);
+
+        ctx2D.save();
+        // PP
+        ctx2D.strokeStyle = '#0891b2'; ctx2D.lineWidth = 1.6; ctx2D.setLineDash([12, 4, 2, 4]);
+        ctx2D.beginPath(); ctx2D.moveTo(ppL.x, ppL.y); ctx2D.lineTo(ppR.x, ppR.y); ctx2D.stroke();
+        ctx2D.setLineDash([]);
+        drawPill(ctx2D, ppL.x, ppL.y - 10, 'PP', '#ecfeff', '#0e7490', '#a5f3fc');
+
+        // HL
+        ctx2D.strokeStyle = '#6366f1'; ctx2D.lineWidth = 1.25; ctx2D.setLineDash([8, 4]);
+        ctx2D.beginPath(); ctx2D.moveTo(hlL.x, hlL.y); ctx2D.lineTo(hlR.x, hlR.y); ctx2D.stroke();
+        ctx2D.setLineDash([]);
+        drawPill(ctx2D, hlL.x, hlL.y - 10, 'HL', '#eef2ff', '#4338ca', '#c7d2fe');
+
+        // GL
+        ctx2D.strokeStyle = '#0f172a'; ctx2D.lineWidth = 1.8;
+        ctx2D.beginPath(); ctx2D.moveTo(glL.x, glL.y); ctx2D.lineTo(glR.x, glR.y); ctx2D.stroke();
+        drawPill(ctx2D, glL.x, glL.y + 11, 'GL', '#f1f5f9', '#0f172a', '#cbd5e1');
+
+        // Side View Vertical PP'
+        if (state.method === 'ray_sv') {
+          const svT = w2s(lay.x_PP2, lay.yGL - Math.max(state.h_s, sd.bbox.maxZ) - 18);
+          const svB = w2s(lay.x_PP2, lay.yGL + 14);
+          ctx2D.strokeStyle = '#0891b2'; ctx2D.lineWidth = 1.6; ctx2D.setLineDash([10, 4, 2, 4]);
+          ctx2D.beginPath(); ctx2D.moveTo(svT.x, svT.y); ctx2D.lineTo(svB.x, svB.y); ctx2D.stroke();
+          ctx2D.setLineDash([]);
+          drawPill(ctx2D, svT.x - 14, svT.y - 10, "PP'", '#ecfeff', '#0e7490', '#a5f3fc');
+        }
+        ctx2D.restore();
+
+        const ptS = w2s(state.x_s, sd.d_sp_eff);
+        const ptSp = w2s(state.x_s, lay.yHL);
+        const ptSpp = (state.method === 'ray_sv') ? w2s(lay.x_s2, lay.yHL) : null;
+
+        drawDot(ctx2D, ptS, '#e11d48', 's', 7, 4);
+        if (state.method === 'ray_fv' || state.method === 'vp') drawDot(ctx2D, ptSp, '#e11d48', "s'", 7, -7);
+        if (ptSpp) drawDot(ctx2D, ptSpp, '#e11d48', "s''", -18, -7);
+
+        // =====================================================================
+        // STEP 2: ORTHOGRAPHIC REFERENCE VIEWS (TOP VIEW & FRONT/SIDE VIEW)
+        // =====================================================================
+        if (step >= 2) {
+          const tvHdr = w2s((sd.bbox.minX + sd.bbox.maxX) / 2, -sd.bbox.maxY - 14);
+          drawPill(ctx2D, tvHdr.x - 42, tvHdr.y, 'TOP VIEW', '#f1f5f9', '#334155', '#cbd5e1');
+
+          ctx2D.save();
+          if (sd.brep) {
+            ctx2D.strokeStyle = '#334155'; ctx2D.lineWidth = 1.45;
+            ctx2D.beginPath();
+            for (const e of sd.brep.edges) {
+              const a = w2s(sd.brep.verts[e.i0].x, -sd.brep.verts[e.i0].y);
+              const b = w2s(sd.brep.verts[e.i1].x, -sd.brep.verts[e.i1].y);
+              ctx2D.moveTo(a.x, a.y); ctx2D.lineTo(b.x, b.y);
+            }
+            ctx2D.stroke();
+            const tvC = w2s((sd.bbox.minX + sd.bbox.maxX) / 2, -(sd.bbox.minY + sd.bbox.maxY) / 2);
+            const tvLbls = sd.brep.verts.map((v, idx) => {
+              const p = w2s(v.x, -v.y);
+              hitTargets2D.push({ idx, x: p.x, y: p.y });
+              return { x: p.x, y: p.y, label: v.label };
+            });
+            drawSmartLabels(ctx2D, tvLbls, '#334155', tvC.x, tvC.y);
+          } else if (sd.curved) {
+            const c = sd.curved, cc = w2s(c.cx, -c.cy);
+            ctx2D.fillStyle = 'rgba(226,232,240,0.45)'; ctx2D.strokeStyle = '#334155'; ctx2D.lineWidth = 1.45;
+            ctx2D.beginPath(); ctx2D.arc(cc.x, cc.y, c.R * cam2D.ppm, 0, Math.PI * 2); ctx2D.fill(); ctx2D.stroke();
+            sd.traceVerts.forEach((v, idx) => { const p = w2s(v.x, -v.y); hitTargets2D.push({ idx, x: p.x, y: p.y }); });
+          }
+          ctx2D.restore();
+
+          // Method 1: Front View in thin steel-blue
+          if (state.method === 'ray_fv') {
+            ctx2D.save();
+            ctx2D.strokeStyle = '#3b82f6'; ctx2D.lineWidth = 1.15;
+            if (sd.brep) {
+              ctx2D.beginPath();
+              for (const e of sd.brep.edges) {
+                const a = w2s(sd.brep.verts[e.i0].x, lay.yGL - sd.brep.verts[e.i0].z);
+                const b = w2s(sd.brep.verts[e.i1].x, lay.yGL - sd.brep.verts[e.i1].z);
+                ctx2D.moveTo(a.x, a.y); ctx2D.lineTo(b.x, b.y);
+              }
+              ctx2D.stroke();
+              const fvC = w2s((sd.bbox.minX + sd.bbox.maxX) / 2, lay.yGL - (sd.bbox.minZ + sd.bbox.maxZ) / 2);
+              const fvLbls = sd.brep.verts.map((v, idx) => {
+                const p = w2s(v.x, lay.yGL - v.z);
+                hitTargets2D.push({ idx, x: p.x, y: p.y });
+                return { x: p.x, y: p.y, label: v.label + "'" };
+              });
+              drawSmartLabels(ctx2D, fvLbls, '#2563eb', fvC.x, fvC.y);
+            } else if (sd.curved) {
+              const c = sd.curved;
+              const pBL = w2s(c.cx - c.R, lay.yGL - c.z0), pBR = w2s(c.cx + c.R, lay.yGL - c.z0);
+              ctx2D.beginPath(); ctx2D.moveTo(pBL.x, pBL.y); ctx2D.lineTo(pBR.x, pBR.y);
+              if (c.type === 'cylinder') {
+                const pTR = w2s(c.cx + c.R, lay.yGL - c.z1), pTL = w2s(c.cx - c.R, lay.yGL - c.z1);
+                ctx2D.lineTo(pTR.x, pTR.y); ctx2D.lineTo(pTL.x, pTL.y);
+              } else {
+                const pA = w2s(c.cx, lay.yGL - c.z1);
+                ctx2D.lineTo(pA.x, pA.y);
+              }
+              ctx2D.closePath(); ctx2D.stroke();
+            }
+            const fvHdr = w2s((sd.bbox.minX + sd.bbox.maxX) / 2, lay.yGL - sd.bbox.maxZ - 14);
+            drawPill(ctx2D, fvHdr.x - 42, fvHdr.y, 'FRONT VIEW', '#eff6ff', '#2563eb', '#bfdbfe');
+            ctx2D.restore();
+          }
+
+          // Method 2: Side View cleanly to the right
+          if (state.method === 'ray_sv') {
+            const svHdr = w2s(lay.x_PP2 + (sd.bbox.minY + sd.bbox.maxY) / 2, lay.yGL - sd.bbox.maxZ - 14);
+            drawPill(ctx2D, svHdr.x - 36, svHdr.y, 'SIDE VIEW', '#f1f5f9', '#334155', '#cbd5e1');
+
+            ctx2D.save();
+            ctx2D.strokeStyle = '#334155'; ctx2D.lineWidth = 1.45;
+            if (sd.brep) {
+              ctx2D.beginPath();
+              for (const e of sd.brep.edges) {
+                const a = w2s(lay.x_PP2 + sd.brep.verts[e.i0].y, lay.yGL - sd.brep.verts[e.i0].z);
+                const b = w2s(lay.x_PP2 + sd.brep.verts[e.i1].y, lay.yGL - sd.brep.verts[e.i1].z);
+                ctx2D.moveTo(a.x, a.y); ctx2D.lineTo(b.x, b.y);
+              }
+              ctx2D.stroke();
+              const svC = w2s(lay.x_PP2 + (sd.bbox.minY + sd.bbox.maxY) / 2, lay.yGL - (sd.bbox.minZ + sd.bbox.maxZ) / 2);
+              const svLbls = sd.brep.verts.map((v, idx) => {
+                const p = w2s(lay.x_PP2 + v.y, lay.yGL - v.z);
+                hitTargets2D.push({ idx, x: p.x, y: p.y });
+                return { x: p.x, y: p.y, label: v.label + "''" };
+              });
+              drawSmartLabels(ctx2D, svLbls, '#475569', svC.x, svC.y);
+            } else if (sd.curved) {
+              const c = sd.curved;
+              const pBL = w2s(lay.x_PP2 + c.cy - c.R, lay.yGL - c.z0), pBR = w2s(lay.x_PP2 + c.cy + c.R, lay.yGL - c.z0);
+              ctx2D.fillStyle = 'rgba(226,232,240,0.45)';
+              ctx2D.beginPath(); ctx2D.moveTo(pBL.x, pBL.y); ctx2D.lineTo(pBR.x, pBR.y);
+              if (c.type === 'cylinder') {
+                const pTR = w2s(lay.x_PP2 + c.cy + c.R, lay.yGL - c.z1), pTL = w2s(lay.x_PP2 + c.cy - c.R, lay.yGL - c.z1);
+                ctx2D.lineTo(pTR.x, pTR.y); ctx2D.lineTo(pTL.x, pTL.y);
+              } else {
+                const pA = w2s(lay.x_PP2 + c.cy, lay.yGL - c.z1);
+                ctx2D.lineTo(pA.x, pA.y);
+              }
+              ctx2D.closePath(); ctx2D.fill(); ctx2D.stroke();
+            }
+            ctx2D.restore();
+          }
+        }
+
+        // =====================================================================
+        // STEP 3 & 4: VISUAL RAYS, VANISHING POINTS, LOH & PROJECTORS
+        // =====================================================================
+        if (step >= 3 && state.rayMode !== 'off') {
+          const isTracing = traceIdx >= 0;
+          const dimAlpha = isTracing ? 0.07 : 0.30;
+
+          if (state.rayMode === 'soft' || isTracing) {
+            ctx2D.save();
+            // Amber Visual Rays
+            ctx2D.strokeStyle = `rgba(245, 158, 11, ${dimAlpha})`; ctx2D.lineWidth = 0.85;
+            ctx2D.beginPath();
+            sd.traceVerts.forEach((v, idx) => {
+              if (idx === traceIdx) return;
+              const p = projectPoint(v, sd.S, sd.d_sp_eff);
+              const pTV = w2s(v.x, -v.y), pPP = w2s(p.x, lay.yPP), pPersp = w2s(p.x, lay.yGL - p.z);
+              const endTV = fartherFrom(ptS, pTV, pPP);
+              ctx2D.moveTo(ptS.x, ptS.y); ctx2D.lineTo(endTV.x, endTV.y);
+
+              if (state.method === 'ray_fv') {
+                const pFV = w2s(v.x, lay.yGL - v.z);
+                const endFV = fartherFrom(ptSp, pFV, pPersp);
+                ctx2D.moveTo(ptSp.x, ptSp.y); ctx2D.lineTo(endFV.x, endFV.y);
+              } else if (state.method === 'ray_sv' && ptSpp) {
+                const pSV = w2s(lay.x_PP2 + v.y, lay.yGL - v.z);
+                const pSV_PP = w2s(lay.x_PP2, lay.yGL - p.z);
+                const endSV = fartherFrom(ptSpp, pSV, pSV_PP);
+                ctx2D.moveTo(ptSpp.x, ptSpp.y); ctx2D.lineTo(endSV.x, endSV.y);
+              }
+            });
+            ctx2D.stroke();
+
+            // Teal Projectors (Step 4)
+            if (step >= 4) {
+              ctx2D.strokeStyle = `rgba(13, 148, 136, ${dimAlpha})`;
+              ctx2D.beginPath();
+              sd.traceVerts.forEach((v, idx) => {
+                if (idx === traceIdx) return;
+                const p = projectPoint(v, sd.S, sd.d_sp_eff);
+                const pPP = w2s(p.x, lay.yPP), pPersp = w2s(p.x, lay.yGL - p.z);
+                ctx2D.moveTo(pPP.x, pPP.y); ctx2D.lineTo(pPersp.x, pPersp.y);
+                if (state.method === 'ray_sv') {
+                  const pSV_PP = w2s(lay.x_PP2, lay.yGL - p.z);
+                  ctx2D.moveTo(pSV_PP.x, pSV_PP.y); ctx2D.lineTo(pPersp.x, pPersp.y);
+                }
+              });
+              ctx2D.stroke();
+            }
+            ctx2D.restore();
+          }
+
+          // Method 3: Vanishing Points (1-Pt V or 2-Pt V_L / V_R) & Exact LOH
+          if (state.method === 'vp') {
+            ctx2D.save();
+            // 1. Emerald LOH Line(s) & True Height Ticks
+            sd.lohList.forEach(loh => {
+              const pFrom = w2s(loh.fromX, -loh.fromY);
+              const pM = w2s(loh.x, lay.yPP);
+              const pGL = w2s(loh.x, lay.yGL);
+              const pTop = w2s(loh.x, lay.yGL - (state.z0 + sd.H));
+              // Extension line in Top View to PP
+              if (Math.hypot(pFrom.x - pM.x, pFrom.y - pM.y) > 2) {
+                ctx2D.strokeStyle = '#10b981'; ctx2D.lineWidth = 1.1; ctx2D.setLineDash([4, 3]);
+                ctx2D.beginPath(); ctx2D.moveTo(pFrom.x, pFrom.y); ctx2D.lineTo(pM.x, pM.y); ctx2D.stroke();
+              }
+              // Vertical LOH drop
+              ctx2D.strokeStyle = '#059669'; ctx2D.lineWidth = 1.7; ctx2D.setLineDash([]);
+              ctx2D.beginPath(); ctx2D.moveTo(pGL.x, pGL.y); ctx2D.lineTo(pTop.x, pTop.y); ctx2D.stroke();
+              ctx2D.setLineDash([4, 3]); ctx2D.lineWidth = 0.95;
+              ctx2D.beginPath(); ctx2D.moveTo(pM.x, pM.y); ctx2D.lineTo(pTop.x, pTop.y); ctx2D.stroke();
+              ctx2D.setLineDash([]);
+              drawDot(ctx2D, pM, '#059669', loh.label, 5, -6);
+
+              // True height ticks & Rose-Violet Vanishing Lines
+              sd.trueHeights.forEach(zh => {
+                const pTick = w2s(loh.x, lay.yGL - zh);
+                ctx2D.fillStyle = '#059669';
+                ctx2D.beginPath(); ctx2D.arc(pTick.x, pTick.y, 2.5, 0, Math.PI * 2); ctx2D.fill();
+                ctx2D.strokeStyle = 'rgba(139, 92, 246, 0.34)'; ctx2D.lineWidth = 0.95;
+                if (sd.isOnePt && sd.vpC) {
+                  const pV = w2s(sd.vpC.x, lay.yHL);
+                  ctx2D.beginPath(); ctx2D.moveTo(pTick.x, pTick.y); ctx2D.lineTo(pV.x, pV.y); ctx2D.stroke();
+                } else {
+                  if (sd.vpL && (!loh.toVP || loh.toVP === 'L')) {
+                    const pVL = w2s(sd.vpL.x, lay.yHL);
+                    ctx2D.beginPath(); ctx2D.moveTo(pTick.x, pTick.y); ctx2D.lineTo(pVL.x, pVL.y); ctx2D.stroke();
+                  }
+                  if (sd.vpR && (!loh.toVP || loh.toVP === 'R')) {
+                    const pVR = w2s(sd.vpR.x, lay.yHL);
+                    ctx2D.beginPath(); ctx2D.moveTo(pTick.x, pTick.y); ctx2D.lineTo(pVR.x, pVR.y); ctx2D.stroke();
+                  }
+                }
+              });
+            });
+
+            // 2. Vanishing Points V / V_L / V_R
+            if (sd.isOnePt && sd.vpC) {
+              const pPP = w2s(sd.vpC.x, lay.yPP), pHL = w2s(sd.vpC.x, lay.yHL);
+              ctx2D.strokeStyle = '#7c3aed'; ctx2D.lineWidth = 1.0; ctx2D.setLineDash([5, 3]);
+              ctx2D.beginPath(); ctx2D.moveTo(ptS.x, ptS.y); ctx2D.lineTo(pPP.x, pPP.y); ctx2D.lineTo(pHL.x, pHL.y); ctx2D.stroke();
+              ctx2D.setLineDash([]);
+              drawDot(ctx2D, pHL, '#7c3aed', 'V (1-Pt)', 7, -8);
+            } else {
+              [[sd.vpL, 'V_L', true], [sd.vpR, 'V_R', false]].forEach(([vp, lbl, isLeft]) => {
+                if (!vp) return;
+                const pPP = w2s(vp.x, lay.yPP), pHL = w2s(vp.x, lay.yHL);
+                const offScreen = pHL.x < 14 || pHL.x > w - 14;
+                if (offScreen) {
+                  const ex = isLeft ? 12 : w - 108;
+                  const txt = isLeft ? `← ${lbl} (${Math.round(vp.x)} mm)` : `${lbl} (+${Math.round(vp.x)} mm) →`;
+                  drawPill(ctx2D, ex, Math.max(46, Math.min(h - 46, pHL.y)), txt, '#f5f3ff', '#6d28d9', '#c4b5fd');
+                } else {
+                  ctx2D.strokeStyle = '#7c3aed'; ctx2D.lineWidth = 1.0; ctx2D.setLineDash([5, 3]);
+                  ctx2D.beginPath(); ctx2D.moveTo(ptS.x, ptS.y); ctx2D.lineTo(pPP.x, pPP.y); ctx2D.lineTo(pHL.x, pHL.y); ctx2D.stroke();
+                  ctx2D.setLineDash([]);
+                  drawDot(ctx2D, pPP, '#7c3aed', lbl.toLowerCase(), 5, -6);
+                  drawDot(ctx2D, pHL, '#7c3aed', lbl, 6, -8);
+                }
+              });
+            }
+            ctx2D.restore();
+          }
+
+          // ACTIVE SINGLE-POINT RAY TRACER (Luminous Gold + Teal Chain)
+          if (isTracing && sd.traceVerts[traceIdx]) {
+            const v = sd.traceVerts[traceIdx];
+            const p = projectPoint(v, sd.S, sd.d_sp_eff);
+            const pTV = w2s(v.x, -v.y), pPP = w2s(p.x, lay.yPP), pPersp = w2s(p.x, lay.yGL - p.z);
+            const endTV = fartherFrom(ptS, pTV, pPP);
+
+            ctx2D.save();
+            ctx2D.strokeStyle = '#f59e0b'; ctx2D.lineWidth = 2.1;
+            ctx2D.beginPath(); ctx2D.moveTo(ptS.x, ptS.y); ctx2D.lineTo(endTV.x, endTV.y); ctx2D.stroke();
+
+            ctx2D.strokeStyle = '#0d9488'; ctx2D.lineWidth = 1.8; ctx2D.setLineDash([5, 3]);
+            ctx2D.beginPath(); ctx2D.moveTo(pPP.x, pPP.y); ctx2D.lineTo(pPersp.x, pPersp.y); ctx2D.stroke();
+            ctx2D.setLineDash([]);
+
+            if (state.method === 'ray_fv') {
+              const pFV = w2s(v.x, lay.yGL - v.z);
+              const endFV = fartherFrom(ptSp, pFV, pPersp);
+              ctx2D.strokeStyle = '#f59e0b'; ctx2D.lineWidth = 2.1;
+              ctx2D.beginPath(); ctx2D.moveTo(ptSp.x, ptSp.y); ctx2D.lineTo(endFV.x, endFV.y); ctx2D.stroke();
+              drawDot(ctx2D, pFV, '#3b82f6', `${v.label}'`, 6, -6);
+            } else if (state.method === 'ray_sv' && ptSpp) {
+              const pSV = w2s(lay.x_PP2 + v.y, lay.yGL - v.z);
+              const pSV_PP = w2s(lay.x_PP2, lay.yGL - p.z);
+              const endSV = fartherFrom(ptSpp, pSV, pSV_PP);
+              ctx2D.strokeStyle = '#f59e0b'; ctx2D.lineWidth = 2.1;
+              ctx2D.beginPath(); ctx2D.moveTo(ptSpp.x, ptSpp.y); ctx2D.lineTo(endSV.x, endSV.y); ctx2D.stroke();
+              ctx2D.strokeStyle = '#0d9488'; ctx2D.lineWidth = 1.8; ctx2D.setLineDash([5, 3]);
+              ctx2D.beginPath(); ctx2D.moveTo(pSV_PP.x, pSV_PP.y); ctx2D.lineTo(pPersp.x, pPersp.y); ctx2D.stroke();
+              ctx2D.setLineDash([]);
+              drawDot(ctx2D, pSV, '#f59e0b', `${v.label}''`, 6, -6);
+              drawDot(ctx2D, pSV_PP, '#0d9488', '', 0, 0);
+            }
+            drawDot(ctx2D, pTV, '#f59e0b', v.label, 6, -6);
+            drawDot(ctx2D, pPP, '#0d9488', 'p₁', 5, -6);
+            drawDot(ctx2D, pPersp, '#2563eb', (v.label || 'P').toUpperCase(), 7, -7);
+            ctx2D.restore();
+          }
+        }
+
+        // =====================================================================
+        // STEP 5 & 6: PERSPECTIVE VIEW (BOLD OUTLINES, SHADING & HIDDEN EDGES)
+        // =====================================================================
+        if (step >= 5 && sd.persp) {
+          const pHdr = w2s((sd.pbbox.minPX + sd.pbbox.maxPX) / 2, lay.yGL + 14);
+          drawPill(ctx2D, pHdr.x - 52, pHdr.y, 'PERSPECTIVE VIEW', '#eff6ff', '#1e40af', '#93c5fd');
+
+          if (state.showShading2D && sd.brep && sd.persp.frontFaces) {
+            ctx2D.save();
+            for (const ff of sd.persp.frontFaces) {
+              const hex = ff.color.toString(16).padStart(6, '0');
+              const r = parseInt(hex.slice(0, 2), 16), g = parseInt(hex.slice(2, 4), 16), b = parseInt(hex.slice(4, 6), 16);
+              ctx2D.fillStyle = `rgba(${r},${g},${b},0.14)`;
+              ctx2D.beginPath();
+              ff.poly2D.forEach((pt, idx) => {
+                const sp = w2s(pt.x, lay.yGL - pt.z);
+                if (idx === 0) ctx2D.moveTo(sp.x, sp.y); else ctx2D.lineTo(sp.x, sp.y);
+              });
+              ctx2D.closePath(); ctx2D.fill();
+            }
+            ctx2D.restore();
+          }
+
+          if (step >= 6 && state.showHidden2D) {
+            ctx2D.save();
+            ctx2D.strokeStyle = '#64748b'; ctx2D.lineWidth = 1.35; ctx2D.setLineDash([5, 4]);
+            ctx2D.beginPath();
+            for (const [a, b] of sd.persp.hidden) {
+              const sa = w2s(a.x, lay.yGL - a.z), sb = w2s(b.x, lay.yGL - b.z);
+              ctx2D.moveTo(sa.x, sa.y); ctx2D.lineTo(sb.x, sb.y);
+            }
+            ctx2D.stroke();
+            ctx2D.restore();
+          }
+
+          ctx2D.save();
+          ctx2D.strokeStyle = '#0f172a'; ctx2D.lineWidth = 2.45;
+          ctx2D.lineCap = 'round'; ctx2D.lineJoin = 'round';
+          ctx2D.beginPath();
+          for (const [a, b] of sd.persp.visible) {
+            const sa = w2s(a.x, lay.yGL - a.z), sb = w2s(b.x, lay.yGL - b.z);
+            ctx2D.moveTo(sa.x, sa.y); ctx2D.lineTo(sb.x, sb.y);
+          }
+          ctx2D.stroke();
+          ctx2D.restore();
+
+          if (step >= 6) {
+            const pC = w2s((sd.pbbox.minPX + sd.pbbox.maxPX) / 2, lay.yGL - (sd.pbbox.minPZ + sd.pbbox.maxPZ) / 2);
+            const pLbls = sd.traceVerts.map((v, idx) => {
+              const p = sd.persp.projVerts[idx];
+              const sp = w2s(p.x, lay.yGL - p.z);
+              hitTargets2D.push({ idx, x: sp.x, y: sp.y });
+              return { x: sp.x, y: sp.y, label: (v.label || '').toUpperCase() };
+            });
+            drawSmartLabels(ctx2D, pLbls, '#0f172a', pC.x, pC.y);
+          }
+        }
+
+        // Bottom-Right Engineering Title Block
+        if (w > 340 && h > 220) {
+          const tbW = 248, tbH = 44;
+          const tbx = w - tbW - 12, tby = h - tbH - 12;
+          ctx2D.save();
+          ctx2D.fillStyle = 'rgba(255,255,255,0.95)'; ctx2D.strokeStyle = '#94a3b8'; ctx2D.lineWidth = 1;
+          ctx2D.fillRect(tbx, tby, tbW, tbH); ctx2D.strokeRect(tbx, tby, tbW, tbH);
+          ctx2D.fillStyle = '#0f172a'; ctx2D.font = '800 9.5px Inter, sans-serif';
+          ctx2D.fillText(`${sd.name.toUpperCase()} — ${METHOD_NAMES[state.method]}`, tbx + 7, tby + 15);
+          ctx2D.fillStyle = '#475569'; ctx2D.font = '600 8.5px "JetBrains Mono", monospace';
+          ctx2D.fillText(`θ=${state.theta}° | d_obj=${state.d_obj} | d_sp=${Math.round(sd.d_sp_eff)} | h_s=${state.h_s}`, tbx + 7, tby + 31);
+          ctx2D.restore();
+        }
+
+        ctx2D.restore();
+      }
+
+      // 2D Hover, Click-to-Lock Tracer, Pan & Zoom
+      function findNearestHit(mx, my) {
+        let best = -1, bestD = 14;
+        for (const ht of hitTargets2D) {
+          const d = Math.hypot(ht.x - mx, ht.y - my);
+          if (d < bestD) { bestD = d; best = ht.idx; }
+        }
+        return best;
+      }
+
+      canvas2D.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const rect = canvas2D.getBoundingClientRect();
+        const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+        const np = Math.max(0.2, Math.min(8, cam2D.ppm * (e.deltaY < 0 ? 1.12 : 0.89)));
+        cam2D.panX = mx - (mx - cam2D.panX) * (np / cam2D.ppm);
+        cam2D.panY = my - (my - cam2D.panY) * (np / cam2D.ppm);
+        cam2D.ppm = np; draw2D();
+      }, { passive: false });
+
+      let dragMoved = false;
+      canvas2D.addEventListener('mousedown', (e) => { cam2D.isDragging = true; dragMoved = false; cam2D.lastX = e.clientX; cam2D.lastY = e.clientY; });
+      canvas2D.addEventListener('mousemove', (e) => {
+        if (cam2D.isDragging) return;
+        const rect = canvas2D.getBoundingClientRect();
+        const idx = findNearestHit(e.clientX - rect.left, e.clientY - rect.top);
+        if (idx !== state.hoverIdx) {
+          state.hoverIdx = idx;
+          canvas2D.style.cursor = idx >= 0 ? 'pointer' : 'grab';
+          draw2D(); rebuild3D();
+        }
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!cam2D.isDragging) return;
+        const dx = e.clientX - cam2D.lastX, dy = e.clientY - cam2D.lastY;
+        if (Math.hypot(dx, dy) > 3) dragMoved = true;
+        cam2D.panX += dx; cam2D.panY += dy;
+        cam2D.lastX = e.clientX; cam2D.lastY = e.clientY;
+        draw2D();
+      });
+      window.addEventListener('mouseup', (e) => {
+        if (cam2D.isDragging && !dragMoved) {
+          const rect = canvas2D.getBoundingClientRect();
+          const idx = findNearestHit(e.clientX - rect.left, e.clientY - rect.top);
+          if (idx >= 0) {
+            state.lockedIdx = (state.lockedIdx === idx) ? -1 : idx;
+            document.getElementById('selTraceVertex').value = String(state.lockedIdx);
+            draw2D(); rebuild3D();
+          }
+        }
+        cam2D.isDragging = false;
+      });
+
+      canvas2D.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) { cam2D.isDragging = true; cam2D.lastX = e.touches[0].clientX; cam2D.lastY = e.touches[0].clientY; }
+        else if (e.touches.length === 2) {
+          cam2D.isDragging = false;
+          cam2D.pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        }
+      }, { passive: true });
+      canvas2D.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 1 && cam2D.isDragging) {
+          cam2D.panX += e.touches[0].clientX - cam2D.lastX; cam2D.panY += e.touches[0].clientY - cam2D.lastY;
+          cam2D.lastX = e.touches[0].clientX; cam2D.lastY = e.touches[0].clientY; draw2D();
+        } else if (e.touches.length === 2 && cam2D.pinchDist > 0) {
+          const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+          cam2D.ppm = Math.max(0.2, Math.min(8, cam2D.ppm * (d / cam2D.pinchDist)));
+          cam2D.pinchDist = d; draw2D();
+        }
+      }, { passive: true });
+      canvas2D.addEventListener('touchend', () => { cam2D.isDragging = false; cam2D.pinchDist = 0; });
+
+      // =========================================================================
+      // 5. PREMIUM ARCHITECTURAL 3D SPATIAL LAB (THREE.JS)
+      // =========================================================================
+      const container3D = document.getElementById('container3D');
+      let scene, camera, renderer, controls, floorMesh, majorGrid, minorGrid;
+      let solidGroup, glassGroup, raysGroup, labelsGroup, envGroup;
+      let camAnim = null;
+
+      function makeGradientBg(dark) {
+        const c = document.createElement('canvas'); c.width = 4; c.height = 256;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 0, 256);
+        if (dark) { g.addColorStop(0, '#0b1120'); g.addColorStop(1, '#1e293b'); }
+        else { g.addColorStop(0, '#dbeafe'); g.addColorStop(0.55, '#f1f5f9'); g.addColorStop(1, '#f8fafc'); }
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 4, 256);
+        return new THREE.CanvasTexture(c);
+      }
+
+      function init3D() {
+        if (typeof THREE === 'undefined') {
+          document.getElementById('fallback3D').classList.remove('hidden');
+          return;
+        }
+        try {
+          scene = new THREE.Scene();
+          scene.background = makeGradientBg(state.darkStudio3D);
+
+          const rect = container3D.getBoundingClientRect();
+          camera = new THREE.PerspectiveCamera(40, Math.max(1, rect.width) / Math.max(1, rect.height), 1, 2500);
+          camera.position.set(140, 110, 175);
+
+          renderer = new THREE.WebGLRenderer({ antialias: true });
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.setSize(Math.max(1, rect.width), Math.max(1, rect.height));
+          renderer.shadowMap.enabled = true;
+          renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+          container3D.appendChild(renderer.domElement);
+
+          controls = new THREE.OrbitControls(camera, renderer.domElement);
+          controls.enableDamping = true; controls.dampingFactor = 0.08;
+          controls.target.set(0, 34, 0); controls.update();
+          controls.addEventListener('start', () => { camAnim = null; });
+
+          // Architectural Lighting + Soft Shadows
+          scene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.85));
+          const keyLight = new THREE.DirectionalLight(0xffffff, 0.85);
+          keyLight.position.set(120, 220, 140);
+          keyLight.castShadow = true;
+          keyLight.shadow.mapSize.width = 1024;
+          keyLight.shadow.mapSize.height = 1024;
+          keyLight.shadow.camera.near = 20; keyLight.shadow.camera.far = 600;
+          const d = 160;
+          keyLight.shadow.camera.left = -d; keyLight.shadow.camera.right = d;
+          keyLight.shadow.camera.top = d; keyLight.shadow.camera.bottom = -d;
+          keyLight.shadow.bias = -0.0005;
+          scene.add(keyLight);
+
+          const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.35);
+          rimLight.position.set(-140, 90, -140);
+          scene.add(rimLight);
+
+          envGroup = new THREE.Group();
+          solidGroup = new THREE.Group();
+          glassGroup = new THREE.Group();
+          raysGroup = new THREE.Group();
+          labelsGroup = new THREE.Group();
+          scene.add(envGroup, solidGroup, glassGroup, raysGroup, labelsGroup);
+
+          buildFloor3D();
+        } catch (err) {
+          document.getElementById('fallback3D').classList.remove('hidden');
+        }
+      }
+
+      function buildFloor3D() {
+        while (envGroup.children.length) envGroup.remove(envGroup.children[0]);
+        const dark = state.darkStudio3D;
+        // Matte architectural Ground Plane (GP) receiving soft shadows
+        floorMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(360, 360),
+          new THREE.MeshStandardMaterial({ color: dark ? 0x1e293b : 0xf8fafc, roughness: 0.92, metalness: 0.0 })
+        );
+        floorMesh.rotation.x = -Math.PI / 2;
+        floorMesh.position.y = -0.15;
+        floorMesh.receiveShadow = true;
+        envGroup.add(floorMesh);
+
+        minorGrid = new THREE.GridHelper(320, 32, dark ? 0x334155 : 0xcbd5e1, dark ? 0x263449 : 0xe2e8f0);
+        minorGrid.position.y = -0.05;
+        envGroup.add(minorGrid);
+
+        // Bold GL (Ground Line) bar along y = 0
+        const glBar = new THREE.Mesh(
+          new THREE.BoxGeometry(220, 0.9, 0.9),
+          new THREE.MeshBasicMaterial({ color: dark ? 0xe2e8f0 : 0x0f172a })
+        );
+        glBar.position.set(0, 0.2, 0);
+        envGroup.add(glBar);
+      }
+
+      function makeSprite3D(text, color = '#0f172a', bg = 'rgba(255,255,255,0.92)') {
+        const c = document.createElement('canvas'); c.width = 140; c.height = 56;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(8, 8, 124, 40, 10); ctx.fill();
+        ctx.fillStyle = color; ctx.font = 'bold 26px Inter, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(text, 70, 29);
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false }));
+        sp.scale.set(16, 6.5, 1);
+        return sp;
+      }
+
+      function triangulateFace(pts, normal) {
+        if (pts.length === 3) return [[0, 1, 2]];
+        if (pts.length === 4) return [[0, 1, 2], [0, 2, 3]];
+        const ax = Math.abs(normal.x), ay = Math.abs(normal.y), az = Math.abs(normal.z);
+        const proj = pts.map(p => ax >= ay && ax >= az ? [p.y, p.z] : (ay >= ax && ay >= az ? [p.x, p.z] : [p.x, p.y]));
+        let area = 0;
+        for (let i = 0; i < proj.length; i++) { const j = (i + 1) % proj.length; area += proj[i][0] * proj[j][1] - proj[j][0] * proj[i][1]; }
+        const idxs = pts.map((_, i) => i);
+        if (area < 0) idxs.reverse();
+        const tris = [];
+        const cr = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+        const inT = (p, a, b, c) => cr(a, b, p) >= -1e-6 && cr(b, c, p) >= -1e-6 && cr(c, a, p) >= -1e-6;
+        let guard = 0;
+        while (idxs.length > 3 && guard++ < 80) {
+          let clipped = false;
+          for (let i = 0; i < idxs.length; i++) {
+            const p0 = idxs[(i - 1 + idxs.length) % idxs.length], p1 = idxs[i], p2 = idxs[(i + 1) % idxs.length];
+            if (cr(proj[p0], proj[p1], proj[p2]) > 1e-6) {
+              let has = false;
+              for (const k of idxs) if (k !== p0 && k !== p1 && k !== p2 && inT(proj[k], proj[p0], proj[p1], proj[p2])) { has = true; break; }
+              if (!has) { tris.push([p0, p1, p2]); idxs.splice(i, 1); clipped = true; break; }
+            }
+          }
+          if (!clipped) break;
+        }
+        if (idxs.length === 3) tris.push([idxs[0], idxs[1], idxs[2]]);
+        return tris;
+      }
+
+      function rebuild3D() {
+        if (!scene || !sceneData) return;
+        const sd = sceneData, traceIdx = getActiveTraceIdx(), dark = state.darkStudio3D;
+        [solidGroup, glassGroup, raysGroup, labelsGroup].forEach(g => { while (g.children.length) g.remove(g.children[0]); });
+
+        raysGroup.visible = state.show3DRays;
+        labelsGroup.visible = state.show3DLabels;
+
+        const to3 = (p) => [p.x, p.z, -p.y];
+        const op = state.opacity3D / 100;
+
+        // 1. Frosted-Glass Picture Plane (PP) + Live Perspective Drawing
+        const ppW = 210, ppH = 150;
+        const ppGlass = new THREE.Mesh(
+          new THREE.PlaneGeometry(ppW, ppH),
+          new THREE.MeshPhysicalMaterial({
+            color: dark ? 0x38bdf8 : 0xe0f2fe,
+            transparent: true, opacity: dark ? 0.14 : 0.28,
+            roughness: 0.15, metalness: 0.05, side: THREE.DoubleSide, depthWrite: false
+          })
+        );
+        ppGlass.position.set(0, ppH / 2, 0);
+        glassGroup.add(ppGlass);
+
+        // Aluminum-slate border frame
+        const ppBorder = new THREE.LineSegments(
+          new THREE.EdgesGeometry(new THREE.PlaneGeometry(ppW, ppH)),
+          new THREE.LineBasicMaterial({ color: dark ? 0x38bdf8 : 0x0284c7 })
+        );
+        ppBorder.position.set(0, ppH / 2, 0);
+        glassGroup.add(ppBorder);
+
+        // Violet HL glowing bar across the glass
+        const hlBar = new THREE.Mesh(
+          new THREE.BoxGeometry(ppW, 0.75, 0.5),
+          new THREE.MeshBasicMaterial({ color: 0x6366f1 })
+        );
+        hlBar.position.set(0, state.h_s, 0.1);
+        glassGroup.add(hlBar);
+
+        // Live Perspective Drawing painted on PP glass
+        if (sd.persp) {
+          const vPts = [];
+          for (const [a, b] of sd.persp.visible) vPts.push(a.x, a.z, 0.16, b.x, b.z, 0.16);
+          const vGeo = new THREE.BufferGeometry();
+          vGeo.setAttribute('position', new THREE.Float32BufferAttribute(vPts, 3));
+          glassGroup.add(new THREE.LineSegments(vGeo, new THREE.LineBasicMaterial({ color: dark ? 0xf8fafc : 0x0f172a })));
+
+          if (state.showHidden2D && sd.persp.hidden.length) {
+            const hPts = [];
+            for (const [a, b] of sd.persp.hidden) hPts.push(a.x, a.z, 0.14, b.x, b.z, 0.14);
+            const hGeo = new THREE.BufferGeometry();
+            hGeo.setAttribute('position', new THREE.Float32BufferAttribute(hPts, 3));
+            const hLine = new THREE.LineSegments(hGeo, new THREE.LineDashedMaterial({ color: 0x64748b, dashSize: 3, gapSize: 2 }));
+            hLine.computeLineDistances();
+            glassGroup.add(hLine);
+          }
+        }
+
+        // In Vanishing Point mode: show Emerald LOH & V_L / V_R / V on PP glass
+        if (state.method === 'vp') {
+          sd.lohList.forEach(loh => {
+            const lohGeo = new THREE.BufferGeometry().setFromPoints([
+              new THREE.Vector3(loh.x, state.z0, 0.2),
+              new THREE.Vector3(loh.x, state.z0 + sd.H, 0.2)
+            ]);
+            glassGroup.add(new THREE.Line(lohGeo, new THREE.LineBasicMaterial({ color: 0x10b981 })));
+          });
+          const spPos = new THREE.Vector3(state.x_s, state.h_s, sd.d_sp_eff);
+          const vps = sd.isOnePt ? [[sd.vpC, 'V']] : [[sd.vpL, 'V_L'], [sd.vpR, 'V_R']];
+          vps.forEach(([vp, lbl]) => {
+            if (!vp || Math.abs(vp.x) > ppW * 0.65) return;
+            const dot = new THREE.Mesh(new THREE.SphereGeometry(2.2, 14, 14), new THREE.MeshBasicMaterial({ color: 0x7c3aed }));
+            dot.position.set(vp.x, state.h_s, 0.25);
+            glassGroup.add(dot);
+            const rGeo = new THREE.BufferGeometry().setFromPoints([spPos, new THREE.Vector3(vp.x, state.h_s, 0.2)]);
+            raysGroup.add(new THREE.Line(rGeo, new THREE.LineBasicMaterial({ color: 0x8b5cf6, transparent: true, opacity: 0.55 })));
+            const spLbl = makeSprite3D(lbl, '#6d28d9', 'rgba(245,243,255,0.92)');
+            spLbl.scale.set(12, 5, 1); spLbl.position.set(vp.x, state.h_s + 8, 1);
+            labelsGroup.add(spLbl);
+          });
+        }
+
+        // 2. Neatly Styled 3D Solid with Shadows
+        if (sd.brep) {
+          for (const f of sd.brep.faces) {
+            const pts = f.idxs.map(i => sd.brep.verts[i]);
+            const tris = triangulateFace(pts, f.normal);
+            const pos = [];
+            for (const [a, b, c] of tris) pos.push(...to3(pts[a]), ...to3(pts[b]), ...to3(pts[c]));
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+            geo.computeVertexNormals();
+            const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+              color: f.color, roughness: 0.42, metalness: 0.06,
+              transparent: op < 0.99, opacity: op, side: THREE.DoubleSide, depthWrite: op > 0.65
+            }));
+            mesh.castShadow = true; mesh.receiveShadow = true;
+            solidGroup.add(mesh);
+          }
+          const ePts = [];
+          for (const e of sd.brep.edges) ePts.push(...to3(sd.brep.verts[e.i0]), ...to3(sd.brep.verts[e.i1]));
+          const eGeo = new THREE.BufferGeometry();
+          eGeo.setAttribute('position', new THREE.Float32BufferAttribute(ePts, 3));
+          solidGroup.add(new THREE.LineSegments(eGeo, new THREE.LineBasicMaterial({ color: 0x0f172a })));
+        } else if (sd.curved) {
+          const c = sd.curved, h = c.z1 - c.z0;
+          const mesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(c.type === 'cone' ? 0 : c.R, c.R, h, 48),
+            new THREE.MeshStandardMaterial({
+              color: c.type === 'cone' ? ARCH_PALETTE.sides[1] : ARCH_PALETTE.sides[0],
+              roughness: 0.42, metalness: 0.06, transparent: op < 0.99, opacity: op, side: THREE.DoubleSide
+            })
+          );
+          mesh.position.set(c.cx, c.z0 + h / 2, -c.cy);
+          mesh.castShadow = true; mesh.receiveShadow = true;
+          solidGroup.add(mesh);
+        }
+
+        // 3. Sleek Station Point (SP) Eye-Tripod Stand
+        const spPos = new THREE.Vector3(state.x_s, state.h_s, sd.d_sp_eff);
+        const stand = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.7, 1.0, state.h_s, 12),
+          new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.4, metalness: 0.5 })
+        );
+        stand.position.set(state.x_s, state.h_s / 2, sd.d_sp_eff);
+        stand.castShadow = true;
+        raysGroup.add(stand);
+
+        const baseFoot = new THREE.Mesh(
+          new THREE.CylinderGeometry(5, 6, 1.2, 18),
+          new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.4 })
+        );
+        baseFoot.position.set(state.x_s, 0.6, sd.d_sp_eff);
+        raysGroup.add(baseFoot);
+
+        const eyeHead = new THREE.Mesh(
+          new THREE.SphereGeometry(3.2, 20, 20),
+          new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.25, metalness: 0.2 })
+        );
+        eyeHead.position.copy(spPos);
+        raysGroup.add(eyeHead);
+
+        // 4. 3D Visual Rays & Glowing Piercing Beads on PP Glass
+        const normPts = [];
+        sd.traceVerts.forEach((v, idx) => {
+          const p = projectPoint(v, sd.S, sd.d_sp_eff);
+          const isTr = idx === traceIdx;
+          const bead = new THREE.Mesh(
+            new THREE.SphereGeometry(isTr ? 2.2 : 1.15, 12, 12),
+            new THREE.MeshBasicMaterial({ color: isTr ? 0x14b8a6 : 0xf59e0b })
+          );
+          bead.position.set(p.x, p.z, 0.2);
+          glassGroup.add(bead);
+
+          if (isTr) {
+            const gGeo = new THREE.BufferGeometry().setFromPoints([spPos, new THREE.Vector3(v.x, v.z, -v.y)]);
+            raysGroup.add(new THREE.Line(gGeo, new THREE.LineBasicMaterial({ color: 0xfbbf24 })));
+            const vDot3 = new THREE.Mesh(new THREE.SphereGeometry(2.4, 14, 14), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
+            vDot3.position.set(v.x, v.z, -v.y);
+            raysGroup.add(vDot3);
+          } else {
+            normPts.push(spPos.x, spPos.y, spPos.z, v.x, v.z, -v.y);
+          }
+        });
+        if (normPts.length) {
+          const rGeo = new THREE.BufferGeometry();
+          rGeo.setAttribute('position', new THREE.Float32BufferAttribute(normPts, 3));
+          raysGroup.add(new THREE.LineSegments(rGeo, new THREE.LineBasicMaterial({
+            color: 0xf59e0b, transparent: true, opacity: traceIdx >= 0 ? 0.14 : 0.36
+          })));
+        }
+
+        // 5. Neat 3D Badges
+        const bg = dark ? 'rgba(15,23,42,0.88)' : 'rgba(255,255,255,0.92)';
+        const lPP = makeSprite3D('PP', '#0284c7', bg); lPP.position.set(-92, ppH - 10, 2); labelsGroup.add(lPP);
+        const lHL = makeSprite3D('HL', '#4f46e5', bg); lHL.position.set(92, state.h_s, 2); labelsGroup.add(lHL);
+        const lGL = makeSprite3D('GL', dark ? '#e2e8f0' : '#0f172a', bg); lGL.position.set(92, 5, 2); labelsGroup.add(lGL);
+        const lGP = makeSprite3D('GP', '#64748b', bg); lGP.position.set(-95, 3, 85); labelsGroup.add(lGP);
+        const lSP = makeSprite3D('SP', '#e11d48', bg); lSP.position.set(state.x_s + 12, state.h_s + 8, sd.d_sp_eff); labelsGroup.add(lSP);
+      }
+
+      function animateCam3D(targetPos, targetLook) {
+        if (!camera || !controls) return;
+        camAnim = {
+          startPos: camera.position.clone(),
+          endPos: targetPos,
+          startLook: controls.target.clone(),
+          endLook: targetLook,
+          t: 0
+        };
+      }
+
+      function setCam3D(preset) {
+        if (!sceneData) return;
+        const cy = (sceneData.bbox.minZ + sceneData.bbox.maxZ) / 2;
+        if (preset === 'studio') animateCam3D(new THREE.Vector3(145, 110, 175), new THREE.Vector3(0, cy, 0));
+        else if (preset === 'eye') animateCam3D(new THREE.Vector3(state.x_s, state.h_s, sceneData.d_sp_eff), new THREE.Vector3(state.x_s, state.h_s, 0));
+        else if (preset === 'top') animateCam3D(new THREE.Vector3(0, 270, 12), new THREE.Vector3(0, 0, 12));
+        else if (preset === 'side') animateCam3D(new THREE.Vector3(245, cy, 0), new THREE.Vector3(0, cy, 0));
+        else if (preset === 'front') animateCam3D(new THREE.Vector3(0, cy, 245), new THREE.Vector3(0, cy, 0));
+      }
+
+      function resize3D() {
+        if (!renderer || !camera) return;
+        const rect = container3D.getBoundingClientRect();
+        camera.aspect = Math.max(1, rect.width) / Math.max(1, rect.height);
+        camera.updateProjectionMatrix();
+        renderer.setSize(Math.max(1, rect.width), Math.max(1, rect.height));
+      }
+
+      function animate3D() {
+        requestAnimationFrame(animate3D);
+        if (camAnim && camera && controls) {
+          camAnim.t = Math.min(1, camAnim.t + 0.06);
+          const ease = 1 - Math.pow(1 - camAnim.t, 3);
+          camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+          controls.target.lerpVectors(camAnim.startLook, camAnim.endLook, ease);
+          if (camAnim.t >= 1) camAnim = null;
+        }
+        if (controls) controls.update();
+        if (renderer && scene && camera) renderer.render(scene, camera);
+      }
+
+      // =========================================================================
+      // 6. MASTER UPDATE & UI EVENT BINDINGS
+      // =========================================================================
+      function populateTraceSelect() {
+        const sel = document.getElementById('selTraceVertex');
+        const prev = state.lockedIdx;
+        sel.innerHTML = '<option value="-1">Hover / Click Pt</option>';
+        if (sceneData) {
+          sceneData.traceVerts.forEach((v, idx) => {
+            const opt = document.createElement('option');
+            opt.value = String(idx);
+            opt.textContent = `Trace: ${v.label || (idx + 1)}`;
+            sel.appendChild(opt);
+          });
+        }
+        if (prev >= 0 && sceneData && prev < sceneData.traceVerts.length) sel.value = String(prev);
+        else state.lockedIdx = -1;
+      }
+
+      function updateStatusStrip() {
+        const sd = sceneData;
+        document.getElementById('badgeType').textContent = sd.isOnePt
+          ? '1-Point Parallel' : `2-Point Angular (${state.theta}° / ${90 - state.theta}°)`;
+        document.getElementById('badgeParams').textContent = state.method === 'vp'
+          ? (sd.isOnePt ? `V = (${Math.round(sd.vpC.x)}, HL)` : `V_L = ${Math.round(sd.vpL.x)} mm | V_R = +${Math.round(sd.vpR.x)} mm`)
+          : `d_sp = ${Math.round(sd.d_sp_eff)} mm | h_s = ${state.h_s} mm | d_obj = ${state.d_obj} mm`;
+        document.getElementById('badgeClamp').classList.toggle('hidden', !sd.clamped);
+        document.getElementById('btn2DFitVP').classList.toggle('hidden', state.method !== 'vp');
+        document.getElementById('stepTheoryText').textContent = STEP_THEORY[state.step - 1];
+
+        document.querySelectorAll('.step-pill').forEach(btn => {
+          const s = Number(btn.dataset.step);
+          btn.className = s === state.step
+            ? 'step-pill w-5 h-5 rounded text-[10px] font-bold bg-blue-600 text-white shadow-sm transition'
+            : (s < state.step
+              ? 'step-pill w-5 h-5 rounded text-[10px] font-bold bg-blue-100 text-blue-700 transition'
+              : 'step-pill w-5 h-5 rounded text-[10px] font-bold text-slate-500 hover:bg-slate-200 transition');
+        });
+      }
+
+      function updateAll() {
+        document.getElementById('lblA').textContent = (state.solid === 'cylinder' || state.solid === 'cone') ? 'Dia D (mm)' : 'Base a (mm)';
+        sceneData = buildSceneData();
+        populateTraceSelect();
+        updateStatusStrip();
+        draw2D();
+        rebuild3D();
+      }
+
+      function bindPair(rngId, numId, key) {
+        const rng = document.getElementById(rngId), num = document.getElementById(numId);
+        rng.addEventListener('input', () => { num.value = rng.value; state[key] = Number(rng.value); updateAll(); });
+        num.addEventListener('input', () => {
+          const v = Number(num.value); if (isNaN(v)) return;
+          const cl = Math.max(Number(rng.min), Math.min(Number(rng.max), v));
+          rng.value = cl; state[key] = cl; updateAll();
+        });
+      }
+      bindPair('rngA', 'numA', 'a');
+      bindPair('rngB', 'numB', 'b');
+      bindPair('rngH', 'numH', 'H');
+      bindPair('rngTheta', 'numTheta', 'theta');
+      bindPair('rngDObj', 'numDObj', 'd_obj');
+      bindPair('rngZ0', 'numZ0', 'z0');
+      bindPair('rngDSP', 'numDSP', 'd_sp');
+      bindPair('rngHS', 'numHS', 'h_s');
+      bindPair('rngXS', 'numXS', 'x_s');
+
+      function setMethodUI(m) {
+        state.method = m;
+        document.querySelectorAll('.method-btn').forEach(b => {
+          b.className = b.dataset.method === m
+            ? 'method-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white text-blue-700 shadow-sm transition whitespace-nowrap'
+            : 'method-btn px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600 hover:text-slate-900 transition whitespace-nowrap';
+        });
+        updateAll();
+        fit2D('all');
+      }
+      document.querySelectorAll('.method-btn').forEach(b => b.addEventListener('click', () => setMethodUI(b.dataset.method)));
+
+      function applyPreset(key) {
+        const p = PRESETS[key]; if (!p) return;
+        Object.assign(state, p);
+        state.lockedIdx = -1;
+        document.getElementById('selSolid').value = p.solid;
+        [
+          ['rngA', 'numA', p.a], ['rngB', 'numB', p.b], ['rngH', 'numH', p.H],
+          ['rngTheta', 'numTheta', p.theta], ['rngDObj', 'numDObj', p.d_obj], ['rngZ0', 'numZ0', p.z0],
+          ['rngDSP', 'numDSP', p.d_sp], ['rngHS', 'numHS', p.h_s], ['rngXS', 'numXS', p.x_s]
+        ].forEach(([r, n, v]) => { document.getElementById(r).value = v; document.getElementById(n).value = v; });
+
+        document.querySelectorAll('.preset-btn').forEach(b => {
+          b.className = b.dataset.preset === key
+            ? 'preset-btn px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-600 text-white shadow-sm whitespace-nowrap transition'
+            : 'preset-btn px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 whitespace-nowrap transition';
+        });
+        setMethodUI(p.method);
+      }
+      document.querySelectorAll('.preset-btn').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
+      document.getElementById('selSolid').addEventListener('change', (e) => { state.solid = e.target.value; state.lockedIdx = -1; updateAll(); fit2D('all'); });
+
+      // Ray Mode & Trace Vertex
+      document.querySelectorAll('.ray-btn').forEach(b => b.addEventListener('click', () => {
+        state.rayMode = b.dataset.ray;
+        document.querySelectorAll('.ray-btn').forEach(x => x.className = x.dataset.ray === state.rayMode
+          ? 'ray-btn px-2 py-0.5 rounded-md bg-white text-blue-700 shadow-sm'
+          : 'ray-btn px-2 py-0.5 rounded-md text-slate-600 hover:text-slate-900');
+        draw2D(); rebuild3D();
+      }));
+      document.getElementById('selTraceVertex').addEventListener('change', (e) => { state.lockedIdx = Number(e.target.value); draw2D(); rebuild3D(); });
+
+      // 6-Step Stepper
+      document.querySelectorAll('.step-pill').forEach(b => b.addEventListener('click', () => { state.step = Number(b.dataset.step); updateAll(); }));
+      document.getElementById('btnStepPlay').addEventListener('click', () => {
+        const btn = document.getElementById('btnStepPlay');
+        if (state.isPlaying) { clearInterval(state.playTimer); state.isPlaying = false; btn.textContent = '▶'; }
+        else {
+          state.isPlaying = true; btn.textContent = '⏸';
+          if (state.step === 6) { state.step = 1; updateAll(); }
+          state.playTimer = setInterval(() => {
+            if (state.step < 6) { state.step++; updateAll(); }
+            else { clearInterval(state.playTimer); state.isPlaying = false; btn.textContent = '▶'; }
+          }, 1350);
+        }
+      });
+
+      // 2D Toolbar
+      document.getElementById('btn2DFitAll').addEventListener('click', () => fit2D('all'));
+      document.getElementById('btn2DFocusPersp').addEventListener('click', () => fit2D('persp'));
+      document.getElementById('btn2DFitVP').addEventListener('click', () => fit2D('fit_vp'));
+      document.getElementById('btn2DZoomIn').addEventListener('click', () => { cam2D.ppm = Math.min(8, cam2D.ppm * 1.2); draw2D(); });
+      document.getElementById('btn2DZoomOut').addEventListener('click', () => { cam2D.ppm = Math.max(0.2, cam2D.ppm * 0.83); draw2D(); });
+      [['chkLabels2D', 'showLabels2D'], ['chkGrid2D', 'showGrid2D'], ['chkShading2D', 'showShading2D'], ['chkHidden2D', 'showHidden2D']]
+        .forEach(([id, key]) => document.getElementById(id).addEventListener('change', (e) => { state[key] = e.target.checked; draw2D(); rebuild3D(); }));
+
+      // 3D Controls & Studio Theme Toggle
+      document.getElementById('btnCamStudio').addEventListener('click', () => setCam3D('studio'));
+      document.getElementById('btnCamEye').addEventListener('click', () => setCam3D('eye'));
+      document.getElementById('btnCamTop').addEventListener('click', () => setCam3D('top'));
+      document.getElementById('btnCamSide').addEventListener('click', () => setCam3D('side'));
+      document.getElementById('btnCamFront').addEventListener('click', () => setCam3D('front'));
+      document.getElementById('rngOp3D').addEventListener('input', (e) => {
+        state.opacity3D = Number(e.target.value);
+        document.getElementById('valOp3D').textContent = `${state.opacity3D}%`;
+        rebuild3D();
+      });
+      [['chk3DRays', 'show3DRays'], ['chk3DLabels', 'show3DLabels']].forEach(([id, key]) => {
+        document.getElementById(id).addEventListener('change', (e) => { state[key] = e.target.checked; rebuild3D(); });
+      });
+
+      document.getElementById('btnTheme3D').addEventListener('click', () => {
+        state.darkStudio3D = !state.darkStudio3D;
+        document.getElementById('btnTheme3D').textContent = state.darkStudio3D ? '🌙 Dark 3D' : '☀ Studio';
+        if (scene) {
+          scene.background = makeGradientBg(state.darkStudio3D);
+          buildFloor3D();
+          rebuild3D();
+        }
+      });
+
+      // Export 2D PNG
+      document.getElementById('btnExportPNG').addEventListener('click', () => {
+        draw2D(true);
+        const a = document.createElement('a');
+        a.download = `perspective_studio_${state.solid}_${state.method}_theta${state.theta}.png`;
+        a.href = canvas2D.toDataURL('image/png');
+        a.click();
+        draw2D(false);
+      });
+
+      // Dock Collapse
+      document.getElementById('btnToggleDock').addEventListener('click', () => {
+        state.dockCollapsed = !state.dockCollapsed;
+        document.getElementById('dockBody').classList.toggle('hidden', state.dockCollapsed);
+        document.getElementById('dockToggleIcon').style.transform = state.dockCollapsed ? 'rotate(180deg)' : 'rotate(0deg)';
+        document.getElementById('dockToggleText').textContent = state.dockCollapsed ? 'Show' : 'Hide';
+      });
+
+      // Layout Toggle & Draggable Split Resizer
+      const pane2D = document.getElementById('pane2D'), pane3D = document.getElementById('pane3D'), resizer = document.getElementById('resizer');
+      function setViewMode(mode) {
+        state.viewMode = mode;
+        [['split', 'btnViewSplit'], ['2d', 'btnView2D'], ['3d', 'btnView3D']].forEach(([m, id]) => {
+          document.getElementById(id).className = m === mode
+            ? 'px-2 py-0.5 rounded-md bg-white text-blue-700 shadow-sm'
+            : 'px-2 py-0.5 rounded-md text-slate-600 hover:text-slate-900';
+        });
+        pane2D.classList.toggle('hidden', mode === '3d');
+        pane3D.classList.toggle('hidden', mode === '2d');
+        resizer.classList.toggle('hidden', mode !== 'split');
+      }
+      document.getElementById('btnViewSplit').addEventListener('click', () => setViewMode('split'));
+      document.getElementById('btnView2D').addEventListener('click', () => setViewMode('2d'));
+      document.getElementById('btnView3D').addEventListener('click', () => setViewMode('3d'));
+
+      let isResizing = false;
+      resizer.addEventListener('mousedown', () => { isResizing = true; resizer.classList.add('active'); });
+      resizer.addEventListener('touchstart', () => { isResizing = true; resizer.classList.add('active'); }, { passive: true });
+      function onResizeMove(cx, cy) {
+        if (!isResizing) return;
+        const ws = document.getElementById('workspace').getBoundingClientRect();
+        const pct = window.innerWidth >= 768
+          ? Math.max(25, Math.min(80, ((cx - ws.left) / ws.width) * 100))
+          : Math.max(25, Math.min(80, ((cy - ws.top) / ws.height) * 100));
+        pane2D.style.flex = `1 1 ${pct}%`; pane3D.style.flex = `1 1 ${100 - pct}%`;
+      }
+      window.addEventListener('mousemove', (e) => onResizeMove(e.clientX, e.clientY));
+      window.addEventListener('touchmove', (e) => { if (isResizing && e.touches[0]) onResizeMove(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+      window.addEventListener('mouseup', () => { isResizing = false; resizer.classList.remove('active'); });
+      window.addEventListener('touchend', () => { isResizing = false; resizer.classList.remove('active'); });
+
+      new ResizeObserver(() => resize2D()).observe(pane2D);
+      new ResizeObserver(() => resize3D()).observe(pane3D);
+
+      window.onload = function () {
+        init3D();
+        updateAll();
+        resize2D();
+        resize3D();
+        animate3D();
+      };
+    })();
+  </script>
+</body>
+</html>

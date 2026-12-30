@@ -1,0 +1,3720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="Interactive 2D Orthographic & 3D First Quadrant Projection of Solids Engineering Graphics Simulator (Offline-Ready Single-File App)." />
+  <title>Projection of Solids in the First Quadrant</title>
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS & BASE RESET
+       ========================================================================= */
+    :root {
+      --navy: #0f172a;
+      --navy-2: #1e293b;
+      --blue: #2563eb;
+      --blue-dark: #1d4ed8;
+      --blue-soft: #eff6ff;
+      --teal: #0f766e;
+      --teal-soft: #f0fdfa;
+      --violet: #7c3aed;
+      --crimson: #dc2626;
+      --amber: #d97706;
+      --bg: #eef2f7;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --border-soft: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --radius: 12px;
+      --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      height: auto;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      overflow-x: clip;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+    }
+
+    /* Engineering Drafting Paper Grid */
+    .drafting-paper {
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(to right, rgba(37, 99, 235, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(37, 99, 235, 0.045) 1px, transparent 1px),
+        linear-gradient(to right, rgba(37, 99, 235, 0.11) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(37, 99, 235, 0.11) 1px, transparent 1px);
+      background-size: 16px 16px, 16px 16px, 80px 80px, 80px 80px;
+      background-position: -1px -1px;
+    }
+
+    /* =========================================================================
+       COMPACT TOP HEADER
+       ========================================================================= */
+    .app-header {
+      background: var(--navy);
+      color: #ffffff;
+      border-bottom: 1px solid #334155;
+      padding: 5px 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-shrink: 0;
+      z-index: 30;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: rgba(37, 99, 235, 0.25);
+      border: 1px solid rgba(96, 165, 250, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #60a5fa;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin: 0;
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 48vw;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .view-tabs {
+      display: inline-flex;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 7px;
+      padding: 2px;
+    }
+
+    .view-tab {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+
+    .view-tab.active {
+      background: var(--blue);
+      color: #ffffff;
+    }
+
+    .hdr-btn {
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background 0.14s;
+    }
+
+    .hdr-btn:hover { background: #334155; }
+    .hdr-btn.teal { background: #0f766e; border-color: #14b8a6; }
+    .hdr-btn.teal:hover { background: #115e59; }
+
+    /* =========================================================================
+       DUAL CANVAS WORKSPACE GRID
+       ========================================================================= */
+    .workspace {
+      flex: 1 1 auto;
+      display: grid;
+      grid-template-columns: 1.52fr 1fr;
+      gap: 8px;
+      padding: 8px 42px 112px 8px;
+      min-height: 0;
+      width: 100%;
+      max-width: 1700px;
+      margin: 0 auto;
+    }
+
+    .workspace.mode-2d { grid-template-columns: 1fr; }
+    .workspace.mode-2d #pane3D { display: none; }
+    .workspace.mode-3d { grid-template-columns: 1fr; }
+    .workspace.mode-3d #pane2D { display: none; }
+
+    .canvas-pane {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 440px;
+    }
+
+    .pane-header {
+      padding: 5px 8px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border-soft);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+    }
+
+    .pane-title {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .mini-btn {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--navy);
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2.5px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.14s;
+      white-space: nowrap;
+    }
+
+    .mini-btn:hover { background: #e2e8f0; }
+    .mini-btn.active {
+      background: var(--blue);
+      border-color: var(--blue-dark);
+      color: #ffffff;
+    }
+
+    /* Interactive Canvas Stage Container */
+    .stage-box {
+      position: relative;
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 360px;
+      overflow: hidden;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .stage-box.grabbing { cursor: grabbing; }
+
+    .stage-box canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Floating Zoom Bar inside Canvas */
+    .zoom-bar {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      z-index: 10;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      background: rgba(15, 23, 42, 0.86);
+      backdrop-filter: blur(4px);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      padding: 2.5px;
+      border-radius: 8px;
+    }
+
+    .z-btn {
+      border: none;
+      background: transparent;
+      color: #f8fafc;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 6px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .z-btn:hover { background: rgba(59, 130, 246, 0.35); }
+
+    /* Stage Transport Footer */
+    .stage-footer {
+      padding: 5px 8px;
+      background: #0f172a;
+      color: #f8fafc;
+      border-top: 1px solid #334155;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .stage-transport {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .st-btn {
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #f8fafc;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3.5px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.14s;
+    }
+
+    .st-btn:hover { background: #334155; }
+    .st-btn.primary { background: var(--blue); border-color: #3b82f6; }
+    .st-btn.primary:hover { background: var(--blue-dark); }
+
+    .stage-pills {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .st-pill {
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #94a3b8;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      padding: 2.5px 5.5px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .st-pill.done {
+      background: rgba(13, 148, 136, 0.25);
+      border-color: rgba(45, 212, 191, 0.45);
+      color: #5eead4;
+    }
+
+    .st-pill.active {
+      background: var(--blue);
+      border-color: #60a5fa;
+      color: #ffffff;
+    }
+
+    .stage-desc {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 280px;
+    }
+
+    /* =========================================================================
+       HIGH-VISIBILITY BOTTOM CONTROL DOCK (Easy-to-View + Manual Data Entry)
+       ========================================================================= */
+    .bottom-dock {
+      position: fixed;
+      left: 8px;
+      right: 44px;
+      bottom: 6px;
+      z-index: 40;
+      max-width: 1540px;
+      margin: 0 auto;
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.97) 0%, rgba(23, 27, 64, 0.96) 55%, rgba(12, 32, 48, 0.97) 100%);
+      backdrop-filter: blur(10px);
+      color: #f8fafc;
+      border: 1.5px solid rgba(99, 102, 241, 0.48);
+      border-radius: 13px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .bottom-dock.hidden {
+      transform: translateY(135%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .dock-row {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      padding-bottom: 1px;
+    }
+
+    .dock-row::-webkit-scrollbar { display: none; }
+
+    .dock-row.secondary {
+      padding-top: 5px;
+      border-top: 1px solid rgba(148, 163, 184, 0.22);
+    }
+
+    .dock-restore-pill {
+      position: fixed;
+      left: 50%;
+      bottom: 10px;
+      transform: translateX(-50%);
+      z-index: 41;
+      background: linear-gradient(90deg, #0f172a, #1e1b4b);
+      color: #f8fafc;
+      border: 1.5px solid #38bdf8;
+      border-radius: 999px;
+      padding: 7px 15px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.42);
+      display: none;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .dock-restore-pill.visible { display: inline-flex; }
+
+    .dock-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    /* Easy-to-View Color-Coded Control Segments */
+    .dock-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border-radius: 8px;
+      padding: 3px 7px;
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      background: rgba(30, 41, 59, 0.9);
+      height: 32px;
+      flex-shrink: 0;
+    }
+
+    .chip-indigo  { background: rgba(67, 56, 202, 0.3);  border-color: rgba(129, 140, 248, 0.55); }
+    .chip-teal    { background: rgba(15, 118, 110, 0.3); border-color: rgba(45, 212, 191, 0.55); }
+    .chip-sky     { background: rgba(3, 105, 161, 0.3);  border-color: rgba(56, 189, 248, 0.58); }
+    .chip-violet  { background: rgba(109, 40, 217, 0.3); border-color: rgba(192, 132, 252, 0.58); }
+    .chip-amber   { background: rgba(180, 83, 9, 0.28);  border-color: rgba(251, 191, 36, 0.55); }
+    .chip-rose    { background: rgba(190, 18, 60, 0.28); border-color: rgba(251, 113, 133, 0.55); }
+    .chip-emerald { background: rgba(4, 120, 87, 0.28);  border-color: rgba(52, 211, 153, 0.55); }
+    .chip-cyan    { background: rgba(14, 116, 144, 0.28); border-color: rgba(34, 211, 238, 0.55); }
+
+    .dock-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #e2e8f0;
+      text-transform: uppercase;
+      white-space: nowrap;
+      letter-spacing: 0.02em;
+    }
+
+    .dock-select {
+      background: rgba(15, 23, 42, 0.95);
+      color: #ffffff;
+      border: 1px solid rgba(129, 140, 248, 0.52);
+      border-radius: 6px;
+      padding: 0 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      height: 24px;
+      line-height: 1;
+    }
+
+    .dock-seg {
+      display: inline-flex;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(45, 212, 191, 0.42);
+      border-radius: 6px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .dock-seg-btn {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      height: 20px;
+      line-height: 16px;
+      border-radius: 4.5px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.12s;
+    }
+
+    .dock-seg-btn.active {
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: #ffffff;
+    }
+
+    .dock-seg-btn.active-teal {
+      background: linear-gradient(135deg, #0d9488, #059669);
+      color: #ffffff;
+    }
+
+    .angle-ctrl {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .angle-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      color: #38bdf8;
+      white-space: nowrap;
+    }
+
+    .angle-tag.vp  { color: #e9d5ff; }
+    .tag-amber     { color: #fde68a; }
+    .tag-rose      { color: #fecdd3; }
+    .tag-emerald   { color: #a7f3d0; }
+    .tag-cyan      { color: #a5f3fc; }
+
+    .ang-step-btn {
+      width: 22px;
+      height: 22px;
+      border: 1px solid rgba(148, 163, 184, 0.48);
+      background: rgba(15, 23, 42, 0.95);
+      color: #ffffff;
+      border-radius: 5px;
+      font-weight: 800;
+      font-size: 13px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .ang-step-btn:hover { background: var(--blue); border-color: #60a5fa; }
+    .ang-step-btn:active { transform: scale(0.92); }
+
+    .angle-slider {
+      width: 64px;
+      height: 16px;
+      accent-color: #38bdf8;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .angle-slider.vp { accent-color: #c084fc; }
+
+    .mini-slider {
+      width: 58px;
+      height: 16px;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .mini-slider.amber   { accent-color: #fbbf24; }
+    .mini-slider.rose    { accent-color: #fb7185; }
+    .mini-slider.emerald { accent-color: #34d399; }
+    .mini-slider.cyan    { accent-color: #22d3ee; }
+
+    /* High-Contrast Editable Numeric Input Box for Manual Entry */
+    .angle-num {
+      width: 44px;
+      height: 24px;
+      background: #020617;
+      color: #ffffff;
+      border: 1.5px solid rgba(148, 163, 184, 0.6);
+      border-radius: 6px;
+      padding: 0 3px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      transition: border-color 0.14s, box-shadow 0.14s;
+    }
+
+    .angle-num:focus {
+      outline: none;
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+      background: #0f172a;
+    }
+
+    .angle-num::-webkit-inner-spin-button,
+    .angle-num::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    .angle-num { -moz-appearance: textfield; }
+
+    .dock-unit {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      color: #cbd5e1;
+      margin-left: -2px;
+      white-space: nowrap;
+    }
+
+    .preset-pill {
+      border: 1px solid rgba(167, 139, 250, 0.5);
+      background: rgba(76, 29, 149, 0.48);
+      color: #f5f3ff;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 0 7px;
+      height: 26px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .preset-pill:hover { background: #7c3aed; color: #ffffff; }
+
+    .manual-btn {
+      border: 1px solid rgba(56, 189, 248, 0.65);
+      background: rgba(2, 132, 199, 0.38);
+      color: #e0f2fe;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 0 8px;
+      height: 26px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.14s;
+    }
+
+    .manual-btn:hover { background: #0284c7; color: #ffffff; }
+
+    .haptic-btn {
+      border: 1px solid rgba(52, 211, 153, 0.55);
+      background: rgba(6, 95, 70, 0.52);
+      color: #a7f3d0;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 0 7px;
+      height: 26px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .haptic-btn.off {
+      border-color: #475569;
+      background: #1e293b;
+      color: #94a3b8;
+      opacity: 0.72;
+    }
+
+    .dock-hide-btn {
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #e2e8f0;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 0 8px;
+      height: 26px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .dock-hide-btn:hover { background: #334155; color: #ffffff; }
+
+    /* Tactile Micro-Vibration Feedback Animation */
+    @keyframes tactileShake {
+      0%   { transform: translateX(0) scale(1); }
+      25%  { transform: translateX(-1.5px) scale(1.03); }
+      55%  { transform: translateX(1.5px) scale(1.03); }
+      80%  { transform: translateX(-0.7px) scale(1.01); }
+      100% { transform: translateX(0) scale(1); }
+    }
+
+    .vibe-pulse {
+      animation: tactileShake 0.14s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+      box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.42), 0 0 10px rgba(56, 189, 248, 0.35);
+    }
+
+    /* =========================================================================
+       SLIDE-OVER MANUAL DATA ENTRY & SETUP DRAWER
+       ========================================================================= */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      z-index: 60;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s;
+    }
+
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .setup-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(330px, 88vw);
+      background: #ffffff;
+      border-left: 1px solid var(--border);
+      box-shadow: -8px 0 30px rgba(15, 23, 42, 0.22);
+      z-index: 65;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      transform: translateX(104%);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .setup-drawer.open { transform: translateX(0); }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-soft);
+      padding-bottom: 8px;
+    }
+
+    .drawer-head h2 { margin: 0; font-size: 13.5px; font-weight: 700; color: var(--navy); }
+
+    .drawer-field { display: flex; flex-direction: column; gap: 5px; }
+    .drawer-field label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .drawer-input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .drawer-input-row input[type="range"] {
+      flex: 1 1 auto;
+      margin: 0;
+    }
+
+    .drawer-num {
+      width: 66px;
+      height: 30px;
+      border: 1.5px solid var(--border);
+      border-radius: 7px;
+      padding: 0 6px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--navy);
+      background: #f8fafc;
+      text-align: center;
+    }
+
+    .drawer-num:focus {
+      outline: none;
+      border-color: var(--blue);
+      background: #ffffff;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+    }
+
+    /* =========================================================================
+       PNG EXPORT MODAL & TOAST
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      background: #ffffff;
+      border-radius: 12px;
+      max-width: 720px;
+      width: 100%;
+      max-height: 92dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.35);
+    }
+
+    .modal-head {
+      padding: 10px 14px;
+      background: var(--navy);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-body {
+      padding: 12px 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .png-preview-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #f8fafc;
+      padding: 6px;
+      text-align: center;
+    }
+
+    .png-preview-box img {
+      max-width: 100%;
+      max-height: 46dvh;
+      border-radius: 5px;
+      border: 1px solid #e2e8f0;
+      display: inline-block;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      justify-content: flex-end;
+    }
+
+    .btn-modal {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--navy);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .btn-modal.primary { background: var(--blue); border-color: var(--blue); color: #ffffff; }
+    .btn-modal.teal { background: #0f766e; border-color: #0f766e; color: #ffffff; }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      top: 50px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: var(--navy);
+      color: #ffffff;
+      border: 1px solid #38bdf8;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      z-index: 95;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* =========================================================================
+       DEDICATED RIGHT-SIDE VERTICAL PAGE SCROLL RAIL
+       ========================================================================= */
+    .page-scroll-rail {
+      position: fixed;
+      top: 52px;
+      right: 5px;
+      bottom: 8px;
+      width: 32px;
+      z-index: 46;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(6px);
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 4px 3px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.28);
+      user-select: none;
+      touch-action: none;
+    }
+
+    .rail-btn {
+      width: 24px;
+      height: 24px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #e2e8f0;
+      border-radius: 50%;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      padding: 0;
+    }
+
+    .rail-btn:hover, .rail-btn:active {
+      background: var(--blue);
+      border-color: #60a5fa;
+      color: #ffffff;
+    }
+
+    .rail-btn.jump-tag {
+      border-radius: 7px;
+      height: 20px;
+      font-size: 9px;
+      color: #38bdf8;
+    }
+
+    .rail-track {
+      position: relative;
+      flex: 1 1 auto;
+      width: 16px;
+      min-height: 60px;
+      background: rgba(148, 163, 184, 0.22);
+      border-radius: 999px;
+      cursor: pointer;
+      touch-action: none;
+      overflow: hidden;
+    }
+
+    .rail-thumb {
+      position: absolute;
+      left: 2px;
+      right: 2px;
+      top: 0;
+      height: 44px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #38bdf8 0%, #2563eb 100%);
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.45);
+      cursor: grab;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .rail-thumb.dragging { cursor: grabbing; }
+    .rail-thumb.idle { opacity: 0.45; }
+
+    .rail-grip {
+      width: 7px;
+      height: 1.5px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.88);
+      pointer-events: none;
+    }
+
+    .rail-pct {
+      font-family: var(--font-mono);
+      font-size: 8px;
+      font-weight: 700;
+      color: #94a3b8;
+      line-height: 1;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 960px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        padding: 6px 40px 124px 6px;
+      }
+      .canvas-pane { min-height: 360px; }
+      .stage-box { min-height: 295px; }
+      .stage-desc { display: none; }
+      .angle-slider { width: 52px; }
+      .mini-slider { width: 46px; }
+      .angle-num { width: 42px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Toast Banner -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Top Header -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.27 6.96L12 12.01l8.73-5.05M12 22.08V12" />
+        </svg>
+      </div>
+      <div style="min-width:0;">
+        <h1 class="brand-title">Projection of Solids — First Quadrant</h1>
+        <div id="problemSubtitle" class="brand-sub">Square Prism • On Edge on HP • θ=45° • φ=30°</div>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <div class="view-tabs" role="tablist">
+        <button id="tabBoth" class="view-tab active" onclick="setViewMode('both')">Split</button>
+        <button id="tab2D" class="view-tab" onclick="setViewMode('2d')">2D</button>
+        <button id="tab3D" class="view-tab" onclick="setViewMode('3d')">3D</button>
+      </div>
+      <button class="hdr-btn" onclick="openSetupDrawer()">✎ Data Entry</button>
+      <button class="hdr-btn teal" onclick="openPngModal()">⬇ PNG</button>
+    </div>
+  </header>
+
+  <!-- Dual Canvas Workspace -->
+  <main id="workspace" class="workspace">
+
+    <!-- 2D Orthographic Sheet Pane -->
+    <section id="pane2D" class="canvas-pane">
+      <div class="pane-header">
+        <div class="pane-title">2D ORTHOGRAPHIC PROJECTION</div>
+        <div class="legend-bar" aria-label="Color Key">
+          <span class="legend-item"><i class="swatch" style="background:#0f766e"></i>Top(a,b)</span>
+          <span class="legend-item"><i class="swatch" style="background:#1d4ed8"></i>Base(1,2)</span>
+          <span class="legend-item"><i class="swatch" style="background:#dc2626"></i>Axis</span>
+          <span class="legend-item"><i class="swatch" style="background:#0284c7"></i>S1→S2</span>
+          <span class="legend-item"><i class="swatch" style="background:#7c3aed"></i>S2→S3</span>
+          <button id="btnRayAnim" class="mini-btn active" onclick="toggleRayAnim()" title="Animate Construction Connection Rays">⚡ Ray Flow</button>
+        </div>
+      </div>
+
+      <div id="stage2D" class="stage-box drafting-paper">
+        <canvas id="canvas2D"></canvas>
+        <div class="zoom-bar">
+          <button class="z-btn" onclick="zoom2D(-0.18)" title="Zoom Out">−</button>
+          <span id="zoom2DPct" class="z-btn" style="cursor:default;color:#38bdf8;">100%</span>
+          <button class="z-btn" onclick="zoom2D(0.18)" title="Zoom In">+</button>
+          <button class="z-btn" onclick="reset2DView()" title="Fit Sheet">Fit</button>
+        </div>
+      </div>
+
+      <div class="stage-footer">
+        <div class="stage-transport">
+          <button id="btnPlay" class="st-btn primary" onclick="togglePlay()">▶ Play</button>
+          <button class="st-btn" onclick="stepStage(-1)" title="Previous Stage">◀</button>
+          <button class="st-btn" onclick="stepStage(1)" title="Next Stage">▶</button>
+          <button class="st-btn" onclick="resetPlayback()" title="Replay All Stages">↺</button>
+        </div>
+        <div id="stagePills" class="stage-pills"></div>
+        <div id="stageCaption" class="stage-desc">Stage 8: Complete 3-stage orthographic projection</div>
+      </div>
+    </section>
+
+    <!-- 3D First Quadrant Pane -->
+    <section id="pane3D" class="canvas-pane">
+      <div class="pane-header">
+        <div class="pane-title">3D FIRST QUADRANT MODEL</div>
+        <div class="legend-bar">
+          <button class="mini-btn" onclick="set3DCamera('iso')" title="Isometric View">Iso</button>
+          <button class="mini-btn" onclick="set3DCamera('front')" title="Front View (V.P.)">VP</button>
+          <button class="mini-btn" onclick="set3DCamera('top')" title="Top View (H.P.)">HP</button>
+          <button id="btnOp100" class="mini-btn active" onclick="setOpacity3D(100)" title="100% Solid (Zero Hidden Lines)">100%</button>
+          <button id="btnOp65" class="mini-btn" onclick="setOpacity3D(65)" title="Translucent X-Ray">65%</button>
+          <button id="btnNames3D" class="mini-btn active" onclick="toggle3DNames()" title="Toggle 3D &amp; V.P./H.P. Labels">Aa Names</button>
+        </div>
+      </div>
+
+      <div id="stage3D" class="stage-box drafting-paper">
+        <canvas id="canvas3D"></canvas>
+        <div class="zoom-bar">
+          <button class="z-btn" onclick="zoom3D(-0.15)" title="Zoom Out">−</button>
+          <button class="z-btn" onclick="zoom3D(0.15)" title="Zoom In">+</button>
+          <button class="z-btn" onclick="set3DCamera('iso')" title="Reset 3D Camera">Reset</button>
+        </div>
+      </div>
+
+      <div class="stage-footer">
+        <span style="font-family:var(--font-mono);font-size:9.5px;color:#38bdf8;">Drag to Orbit • Scroll / Pinch to Zoom</span>
+        <span id="status3DText" style="font-family:var(--font-mono);font-size:9.5px;color:#cbd5e1;">Opacity: 100% Solid (No Hidden Lines)</span>
+      </div>
+    </section>
+  </main>
+
+  <!-- Dedicated Right-Side Vertical Page Scroll Slider (Outside Both Zoom Canvases) -->
+  <aside id="pageScrollRail" class="page-scroll-rail" aria-label="Dedicated Page Scroll Slider">
+    <button class="rail-btn" onclick="scrollPageStep(-1)" title="Scroll Up">▲</button>
+    <button class="rail-btn jump-tag" onclick="scrollToPane('2d')" title="Jump to 2D Orthographic View">2D</button>
+    <div id="scrollTrack" class="rail-track" role="slider" aria-orientation="vertical" aria-label="Scroll Page Position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+      <div id="scrollThumb" class="rail-thumb">
+        <span class="rail-grip"></span>
+        <span class="rail-grip"></span>
+        <span class="rail-grip"></span>
+      </div>
+    </div>
+    <span id="scrollPctLabel" class="rail-pct">0%</span>
+    <button class="rail-btn jump-tag" onclick="scrollToPane('3d')" title="Jump to 3D First Quadrant View">3D</button>
+    <button class="rail-btn" onclick="scrollPageStep(1)" title="Scroll Down">▼</button>
+  </aside>
+
+  <!-- High-Visibility Bottom Control Dock (Color-Coded + Full Manual Data Entry + Haptic Vibration) -->
+  <section id="bottomDock" class="bottom-dock" aria-label="All Solid, Dimension, Display &amp; Angle Controls">
+    <!-- Row 1: Solid, Resting Condition & Independent θ / φ Angles -->
+    <div class="dock-row">
+      <div id="chipSolid" class="dock-chip chip-indigo">
+        <span class="dock-label" style="color:#c7d2fe;">Solid</span>
+        <select id="selSolid" class="dock-select" onchange="setSolidType(this.value)" aria-label="Solid Type">
+          <option value="prism">Prism</option>
+          <option value="pyramid">Pyramid</option>
+          <option value="cylinder">Cylinder</option>
+          <option value="cone">Cone</option>
+        </select>
+        <select id="selBase" class="dock-select" onchange="setBaseSides(this.value)" aria-label="Base Shape">
+          <option value="3">Tri (3)</option>
+          <option value="4" selected>Sq (4)</option>
+          <option value="5">Pent (5)</option>
+          <option value="6">Hex (6)</option>
+        </select>
+      </div>
+
+      <div id="chipRest" class="dock-chip chip-teal">
+        <span class="dock-label" style="color:#99f6e4;">Rest</span>
+        <div class="dock-seg" role="group" aria-label="Resting Plane">
+          <button id="btnPlaneHP" class="dock-seg-btn active" onclick="setRestingPlane('HP')">On HP</button>
+          <button id="btnPlaneVP" class="dock-seg-btn" onclick="setRestingPlane('VP')">On VP</button>
+        </div>
+        <div class="dock-seg" role="group" aria-label="Resting Element">
+          <button id="btnElEdge" class="dock-seg-btn active-teal" onclick="setRestingElement('edge')">Edge</button>
+          <button id="btnElCorner" class="dock-seg-btn" onclick="setRestingElement('corner')">Corner</button>
+        </div>
+      </div>
+
+      <div id="chipHP" class="dock-chip chip-sky angle-ctrl" title="Axis Inclination θ to HP (0°–85°)">
+        <span class="angle-tag">θ HP</span>
+        <button class="ang-step-btn" onclick="stepAngle('hp', -5)" aria-label="Decrease HP Angle">−</button>
+        <input id="rngHP" class="angle-slider" type="range" min="0" max="85" step="1" value="45" oninput="setAngle('hp', this.value)" />
+        <button class="ang-step-btn" onclick="stepAngle('hp', 5)" aria-label="Increase HP Angle">+</button>
+        <input id="numHP" class="angle-num" type="number" inputmode="numeric" min="0" max="85" step="1" value="45" onfocus="this.select()" onkeydown="handleManualKey(event)" onchange="setAngle('hp', this.value)" aria-label="Manual HP Angle Degrees" />
+        <span class="dock-unit">°</span>
+      </div>
+
+      <div id="chipVP" class="dock-chip chip-violet angle-ctrl" title="Axis Inclination φ to VP (0°–85°)">
+        <span class="angle-tag vp">φ VP</span>
+        <button class="ang-step-btn" onclick="stepAngle('vp', -5)" aria-label="Decrease VP Angle">−</button>
+        <input id="rngVP" class="angle-slider vp" type="range" min="0" max="85" step="1" value="30" oninput="setAngle('vp', this.value)" />
+        <button class="ang-step-btn" onclick="stepAngle('vp', 5)" aria-label="Increase VP Angle">+</button>
+        <input id="numVP" class="angle-num" type="number" inputmode="numeric" min="0" max="85" step="1" value="30" onfocus="this.select()" onkeydown="handleManualKey(event)" onchange="setAngle('vp', this.value)" aria-label="Manual VP Angle Degrees" />
+        <span class="dock-unit">°</span>
+      </div>
+    </div>
+
+    <!-- Row 2: Editable Dimensions (B, H), 3D Opacity, Speed, Quick Presets, Manual Form & Minimize -->
+    <div class="dock-row secondary">
+      <div id="chipBaseMm" class="dock-chip chip-amber" title="Base Edge / Diameter (10–80 mm)">
+        <span class="angle-tag tag-amber">Base B</span>
+        <input id="dockBaseMm" class="mini-slider amber" type="range" min="15" max="70" step="1" value="32" oninput="setDimension('base', this.value)" aria-label="Base Size Slider" />
+        <input id="dockNumBase" class="angle-num" type="number" inputmode="numeric" min="10" max="80" step="1" value="32" onfocus="this.select()" onkeydown="handleManualKey(event)" onchange="setDimension('base', this.value)" aria-label="Manual Base Size mm" />
+        <span class="dock-unit">mm</span>
+      </div>
+
+      <div id="chipHeightMm" class="dock-chip chip-rose" title="Axis Height H (20–120 mm)">
+        <span class="angle-tag tag-rose">Height H</span>
+        <input id="dockHeightMm" class="mini-slider rose" type="range" min="25" max="110" step="1" value="60" oninput="setDimension('height', this.value)" aria-label="Axis Height Slider" />
+        <input id="dockNumHeight" class="angle-num" type="number" inputmode="numeric" min="20" max="120" step="1" value="60" onfocus="this.select()" onkeydown="handleManualKey(event)" onchange="setDimension('height', this.value)" aria-label="Manual Axis Height mm" />
+        <span class="dock-unit">mm</span>
+      </div>
+
+      <div id="chipOpacity" class="dock-chip chip-emerald" title="3D Solid Opacity (10–100%; 100% hides internal lines)">
+        <span class="angle-tag tag-emerald">3D</span>
+        <input id="dockOpacity3D" class="mini-slider emerald" type="range" min="10" max="100" step="5" value="100" oninput="setOpacity3D(this.value)" aria-label="3D Opacity Slider" />
+        <input id="dockNumOpacity" class="angle-num" type="number" inputmode="numeric" min="10" max="100" step="1" value="100" onfocus="this.select()" onkeydown="handleManualKey(event)" onchange="setOpacity3D(this.value)" aria-label="Manual 3D Opacity Percent" />
+        <span class="dock-unit">%</span>
+      </div>
+
+      <div id="chipSpeed" class="dock-chip chip-cyan" title="Playback &amp; Ray Speed (0.25–4.0×)">
+        <span class="angle-tag tag-cyan">Spd</span>
+        <input id="dockSpeed" class="mini-slider cyan" type="range" min="0.5" max="2.5" step="0.25" value="1" oninput="setSpeed(this.value)" aria-label="Speed Slider" />
+        <input id="dockNumSpeed" class="angle-num" type="number" inputmode="decimal" min="0.25" max="4" step="0.25" value="1" onfocus="this.select()" onkeydown="handleManualKey(event)" onchange="setSpeed(this.value)" aria-label="Manual Speed Multiplier" />
+        <span class="dock-unit">×</span>
+      </div>
+
+      <div id="chipPresets" class="dock-group" aria-label="Quick Angle Presets">
+        <button class="preset-pill" onclick="applyPreset(45, 30)" title="θ=45°, φ=30°">45/30</button>
+        <button class="preset-pill" onclick="applyPreset(30, 45)" title="θ=30°, φ=45°">30/45</button>
+        <button class="preset-pill" onclick="applyPreset(45, 0)" title="θ=45°, φ=0°">45/0</button>
+        <button class="preset-pill" onclick="applyPreset(0, 0)" title="Stage 1 Upright">0/0</button>
+      </div>
+
+      <div class="dock-group">
+        <button class="manual-btn" onclick="openSetupDrawer()" title="Open Full Manual Data Entry Panel">✎ Entry</button>
+        <button id="btnHaptics" class="haptic-btn" onclick="toggleHaptics()" title="Toggle Haptic Vibration">📳</button>
+        <button class="dock-hide-btn" onclick="toggleBottomDock(false)" title="Minimize Controls">▼ Hide</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Floating Restore Pill when Dock is Minimized -->
+  <button id="dockRestorePill" class="dock-restore-pill" onclick="toggleBottomDock(true)">
+    <span>▲</span>
+    <span id="dockSummaryText">Square Prism • HP • θ=45° φ=30°</span>
+  </button>
+
+  <!-- Slide-Over Manual Data Entry & Display Setup Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop" onclick="closeSetupDrawer()"></div>
+  <aside id="setupDrawer" class="setup-drawer" aria-label="Manual Data Entry &amp; Display Setup">
+    <div class="drawer-head">
+      <h2>✎ Manual Data Entry &amp; Setup</h2>
+      <button class="mini-btn" onclick="closeSetupDrawer()">✕ Close</button>
+    </div>
+
+    <div class="drawer-field">
+      <label><span>Axis Angle θ to H.P. (0°–85°)</span><strong id="lblHPDrawer">45°</strong></label>
+      <div class="drawer-input-row">
+        <input id="rngHPDrawer" type="range" min="0" max="85" step="1" value="45" oninput="setAngle('hp', this.value)" />
+        <input id="numHPDrawer" class="drawer-num" type="number" inputmode="numeric" min="0" max="85" step="1" value="45" onfocus="this.select()" onkeydown="handleManualKey(event)" onchange="setAngle('hp', this.value)" />
+      </div>
+    </div>
+
+    <div class="drawer-field">
+      <label><span>Axis Angle φ to V.P. (0°–85°)</span><strong id="lblVPDrawer">30°</strong></label>
+      <div class="drawer-input-row">
+        <input id="rngVPDrawer" type="range" min="0" max="85" step="1" value="30" oninput="setAngle('vp', this.value)" />
+        <input id="numVPDrawer" class="drawer-num" type="number" inputmode="numeric" min="0" max="85" step="1" value="30" onfocus="this.select()" onkeydown="handleManualKey(event)" onchange="setAngle('vp', this.value)" />
+      </div>
+    </div>
+
+    <div class="drawer-field">
+      <label><span>Base Edge / Diameter (10–80 mm)</span><strong id="lblBaseMm">32 mm</strong></label>
+      <div class="drawer-input-row">
+        <input id="rngBaseMm" type="range" min="15" max="70" step="1" value="32" oninput="setDimension('base', this.value)" />
+        <input id="numBaseDrawer" class="drawer-num" type="number" inputmode="numeric" min="10" max="80" step="1" value="32" onfocus="this.select()" onkeydown="handleManualKey(event)" onchange="setDimension('base', this.value)" />
+      </div>
+    </div>
+
+    <div class="drawer-field">
+      <label><span>Axis Height H (20–120 mm)</span><strong id="lblHeightMm">60 mm</strong></label>
+      <div class="drawer-input-row">
+        <input id="rngHeightMm" type="range" min="25" max="110" step="1" value="60" oninput="setDimension('height', this.value)" />
+        <input id="numHeightDrawer" class="drawer-num" type="number" inputmode="numeric" min="20" max="120" step="1" value="60" onfocus="this.select()" onkeydown="handleManualKey(event)" onchange="setDimension('height', this.value)" />
+      </div>
+    </div>
+
+    <div class="drawer-field">
+      <label><span>3D Solid Opacity (10–100%)</span><strong id="lblOpacity3D">100% (Solid)</strong></label>
+      <div class="drawer-input-row">
+        <input id="rngOpacity3D" type="range" min="10" max="100" step="5" value="100" oninput="setOpacity3D(this.value)" />
+        <input id="numOpacityDrawer" class="drawer-num" type="number" inputmode="numeric" min="10" max="100" step="1" value="100" onfocus="this.select()" onkeydown="handleManualKey(event)" onchange="setOpacity3D(this.value)" />
+      </div>
+    </div>
+
+    <div class="drawer-field">
+      <label><span>Animation Speed (0.25–4.0×)</span><strong id="lblSpeed">1.0×</strong></label>
+      <div class="drawer-input-row">
+        <input id="rngSpeed" type="range" min="0.5" max="2.5" step="0.25" value="1" oninput="setSpeed(this.value)" />
+        <input id="numSpeedDrawer" class="drawer-num" type="number" inputmode="decimal" min="0.25" max="4" step="0.25" value="1" onfocus="this.select()" onkeydown="handleManualKey(event)" onchange="setSpeed(this.value)" />
+      </div>
+    </div>
+
+    <div class="drawer-field">
+      <label><span>Quick Angle Presets</span></label>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;">
+        <button class="mini-btn" onclick="applyPreset(45, 30)">θ=45°, φ=30°</button>
+        <button class="mini-btn" onclick="applyPreset(30, 45)">θ=30°, φ=45°</button>
+        <button class="mini-btn" onclick="applyPreset(45, 0)">2-Stage (θ=45°)</button>
+        <button class="mini-btn" onclick="applyPreset(0, 0)">Stage 1 Only</button>
+      </div>
+    </div>
+
+    <div style="margin-top:auto;padding:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;font-size:11px;color:#475569;line-height:1.5;">
+      <strong>Tip:</strong> Tap any number box in the bottom dock or here to type exact textbook values, then press <strong>Enter</strong>.<br/>
+      • <span style="color:#0f766e;font-weight:700;">Alphabets (a, b, c...)</span> = Top visible face<br/>
+      • <span style="color:#1d4ed8;font-weight:700;">Numbers (1, 2, 3...)</span> = Bottom base (bracketed when hidden)<br/>
+      • <span style="color:#dc2626;font-weight:700;">o / o'</span> = Apex / Axis Center
+    </div>
+  </aside>
+
+  <!-- PNG Export Modal -->
+  <div id="pngModal" class="modal-backdrop" onclick="if(event.target===this) closePngModal()">
+    <div class="modal-card">
+      <div class="modal-head">
+        <strong style="font-size:13px;">Export High-Resolution Drawing Sheet (PNG)</strong>
+        <button class="st-btn" onclick="closePngModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+          <div class="dock-seg" style="background:#e2e8f0;border-color:#cbd5e1;padding:2px;">
+            <button id="expBoth" class="dock-seg-btn active" style="height:22px;padding:2px 8px;font-size:10.5px;" onclick="setPngMode('both')">2D + 3D Sheet</button>
+            <button id="exp2D" class="dock-seg-btn" style="height:22px;padding:2px 8px;font-size:10.5px;color:#0f172a;" onclick="setPngMode('2d')">2D Only</button>
+            <button id="exp3D" class="dock-seg-btn" style="height:22px;padding:2px 8px;font-size:10.5px;color:#0f172a;" onclick="setPngMode('3d')">3D Only</button>
+          </div>
+          <span style="font-size:10.5px;color:#64748b;">Tip: Right-click or long-press preview to save</span>
+        </div>
+
+        <div class="png-preview-box">
+          <img id="pngPreviewImg" alt="Exported Projection Sheet Preview" />
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn-modal" onclick="openPngInNewTab()">↗ Open Tab</button>
+          <button class="btn-modal" onclick="copyPngToClipboard()">📋 Copy Image</button>
+          <button id="btnSharePng" class="btn-modal teal" style="display:none;" onclick="sharePngFile()">📤 Share / Save</button>
+          <button class="btn-modal primary" onclick="downloadPngFile()">⬇ Download PNG</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    'use strict';
+
+    // =========================================================================
+    // 1. GLOBAL APPLICATION STATE
+    // =========================================================================
+    const FACE_COLORS = [
+      '#2563eb', // Blue
+      '#0d9488', // Teal
+      '#d97706', // Amber
+      '#7c3aed', // Violet
+      '#e11d48', // Rose
+      '#059669'  // Emerald
+    ];
+
+    const STAGE_NAMES = [
+      '1.XY',
+      '2.Base',
+      '3.S1',
+      '4.S2 Tilt',
+      '5.S2 View',
+      '6.S3 Rot',
+      '7.Rays',
+      '8.Final'
+    ];
+
+    const state = {
+      solidType: 'prism',      // prism | pyramid | cylinder | cone
+      baseSides: 4,            // 3 | 4 | 5 | 6
+      restingPlane: 'HP',      // HP | VP
+      restingElement: 'edge',  // edge | corner
+      baseMm: 32,
+      heightMm: 60,
+      hpAngleDeg: 45,          // θ to HP (0..85)
+      vpAngleDeg: 30,          // φ to VP (0..85)
+      viewMode: 'both',        // both | 2d | 3d
+      dockVisible: true,
+
+      // Stage Playback (defaults to Stage 8 complete)
+      stage: 8,
+      stageProgress: 1,
+      isPlaying: false,
+      speed: 1,
+      lastFrameTime: null,
+
+      // Animated Construction Rays
+      animateRays: true,
+      rayTime: 0,
+      lastAnimNow: null,
+
+      // 2D Pan & Zoom
+      zoom2D: 1,
+      pan2DX: 0,
+      pan2DY: 0,
+
+      // 3D Camera & Display
+      yaw3D: -0.68,
+      pitch3D: 0.44,
+      zoom3D: 1.0,
+      opacity3D: 100,
+      showNames3D: true,
+
+      // Haptic Vibration Feedback
+      hapticsEnabled: true,
+      lastVibeTime: 0,
+
+      // Export Modal State
+      pngMode: 'both',
+      pngBlobUrl: null,
+      pngBlob: null
+    };
+
+    const canvas2D = document.getElementById('canvas2D');
+    const ctx2D = canvas2D.getContext('2d');
+    const canvas3D = document.getElementById('canvas3D');
+    const ctx3D = canvas3D.getContext('2d');
+
+    // =========================================================================
+    // 2. SOLID GEOMETRY & 3-STAGE KINEMATIC ENGINE
+    // =========================================================================
+    function getActiveStagesCount() {
+      const isHP = state.restingPlane === 'HP';
+      const ang1 = isHP ? state.hpAngleDeg : state.vpAngleDeg;
+      const ang2 = isHP ? state.vpAngleDeg : state.hpAngleDeg;
+      if (ang2 > 0) return 8;
+      if (ang1 > 0) return 5;
+      return 3;
+    }
+
+    /**
+     * Generates base polygon vertices (u, v) in mm, centered vertically around v=0
+     * with rightmost resting edge/corner positioned at u = maxU so clockwise tilt
+     * keeps the resting element anchored cleanly on XY while elevating the solid.
+     */
+    function buildBasePoints(n, baseMm, restingElement, isCurved) {
+      const pts = [];
+      if (isCurved) {
+        const R = baseMm / 2;
+        const count = 8; // 8 textbook generators (a..h top, 1..8 base)
+        for (let i = 0; i < count; i++) {
+          const ang = (i * 2 * Math.PI) / count;
+          pts.push({ u: R * Math.cos(ang), v: R * Math.sin(ang) });
+        }
+      } else {
+        const R = baseMm / (2 * Math.sin(Math.PI / n));
+        const startAng = restingElement === 'edge' ? Math.PI / n : 0;
+        for (let i = 0; i < n; i++) {
+          const ang = startAng + (i * 2 * Math.PI) / n;
+          pts.push({ u: R * Math.cos(ang), v: R * Math.sin(ang) });
+        }
+      }
+
+      const minU = Math.min(...pts.map(p => p.u));
+      const maxU = Math.max(...pts.map(p => p.u));
+      const minV = Math.min(...pts.map(p => p.v));
+      const maxV = Math.max(...pts.map(p => p.v));
+      const shifted = pts.map(p => ({ u: p.u - minU, v: p.v }));
+      const spanU = maxU - minU;
+      const centerU = -minU;
+
+      return {
+        pts: shifted,
+        spanU,
+        spanV: maxV - minV,
+        minV,
+        maxV,
+        centerU,
+        radius: isCurved ? baseMm / 2 : baseMm / (2 * Math.sin(Math.PI / n))
+      };
+    }
+
+    /**
+     * Builds the complete 3-stage 3D solid coordinates for both 2D orthographic
+     * projection and the synchronized 3D First Quadrant model.
+     */
+    function buildSolidStages() {
+      const isCurved = state.solidType === 'cylinder' || state.solidType === 'cone';
+      const isApex = state.solidType === 'pyramid' || state.solidType === 'cone';
+      const n = isCurved ? 8 : state.baseSides;
+      const base = buildBasePoints(n, state.baseMm, state.restingElement, isCurved);
+      const H = state.heightMm;
+
+      const isHP = state.restingPlane === 'HP';
+      const ang1Deg = isHP ? state.hpAngleDeg : state.vpAngleDeg;
+      const ang2Deg = isHP ? state.vpAngleDeg : state.hpAngleDeg;
+
+      const tiltRad = ang1Deg > 0 ? ((90 - ang1Deg) * Math.PI) / 180 : 0;
+      const rot2Rad = (ang2Deg * Math.PI) / 180;
+
+      // Stage 1: Upright solid resting on base (z = 0)
+      const s1Bot = base.pts.map((p, i) => ({
+        x: p.u,
+        y: p.v,
+        z: 0,
+        lbl: String(i + 1)
+      }));
+      const s1Top = isApex
+        ? [{ x: base.centerU, y: 0, z: H, lbl: 'o' }]
+        : base.pts.map((p, i) => ({
+            x: p.u,
+            y: p.v,
+            z: H,
+            lbl: String.fromCharCode(97 + i)
+          }));
+      const s1Axis = [
+        { x: base.centerU, y: 0, z: 0, lbl: 'o1' },
+        { x: base.centerU, y: 0, z: H, lbl: 'o' }
+      ];
+
+      // Stage 2: Tilt clockwise around pivot x = base.spanU, z = 0
+      const pivotU = base.spanU;
+      const cosT = Math.cos(tiltRad);
+      const sinT = Math.sin(tiltRad);
+      const tiltPt = (p) => {
+        const du = p.x - pivotU;
+        const dz = p.z;
+        return {
+          x: pivotU + du * cosT + dz * sinT,
+          y: p.y,
+          z: -du * sinT + dz * cosT,
+          lbl: p.lbl
+        };
+      };
+
+      const s2Bot = s1Bot.map(tiltPt);
+      const s2Top = s1Top.map(tiltPt);
+      const s2Axis = s1Axis.map(tiltPt);
+
+      // Stage 3: Rotate Stage 2 solid in XY plan by rot2Rad (axis inclined at ang2Deg to XY)
+      const allS2 = [...s2Bot, ...s2Top];
+      const cx2 = (Math.min(...allS2.map(p => p.x)) + Math.max(...allS2.map(p => p.x))) / 2;
+      const cy2 = (Math.min(...allS2.map(p => p.y)) + Math.max(...allS2.map(p => p.y))) / 2;
+      const cosR = Math.cos(rot2Rad);
+      const sinR = Math.sin(rot2Rad);
+      const rotPt = (p) => {
+        const dx = p.x - cx2;
+        const dy = p.y - cy2;
+        return {
+          x: dx * cosR - dy * sinR,
+          y: dx * sinR + dy * cosR,
+          z: p.z,
+          lbl: p.lbl
+        };
+      };
+
+      const s3Bot = s2Bot.map(rotPt);
+      const s3Top = s2Top.map(rotPt);
+      const s3Axis = s2Axis.map(rotPt);
+
+      return {
+        isCurved,
+        isApex,
+        isHP,
+        n,
+        base,
+        H,
+        ang1Deg,
+        ang2Deg,
+        tiltRad,
+        rot2Rad,
+        s1: { bot: s1Bot, top: s1Top, axis: s1Axis },
+        s2: { bot: s2Bot, top: s2Top, axis: s2Axis },
+        s3: { bot: s3Bot, top: s3Top, axis: s3Axis }
+      };
+    }
+
+    // =========================================================================
+    // 3. 3D VECTOR MATH & EXACT CONVEX HIDDEN-LINE VISIBILITY ENGINE
+    // =========================================================================
+    function sub3(a, b) { return { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z }; }
+    function cross3(a, b) {
+      return {
+        x: a.y * b.z - a.z * b.y,
+        y: a.z * b.x - a.x * b.z,
+        z: a.x * b.y - a.y * b.x
+      };
+    }
+    function dot3(a, b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+    function norm3(v) {
+      const len = Math.hypot(v.x, v.y, v.z) || 1;
+      return { x: v.x / len, y: v.y / len, z: v.z / len };
+    }
+
+    function computeSolidVisibility(bot, top, isApex, viewDir) {
+      const n = bot.length;
+      const allPts = [...bot, ...top];
+      const centroid = {
+        x: allPts.reduce((s, p) => s + p.x, 0) / allPts.length,
+        y: allPts.reduce((s, p) => s + p.y, 0) / allPts.length,
+        z: allPts.reduce((s, p) => s + p.z, 0) / allPts.length
+      };
+
+      const makeFaceNormal = (pts) => {
+        const fc = {
+          x: pts.reduce((s, p) => s + p.x, 0) / pts.length,
+          y: pts.reduce((s, p) => s + p.y, 0) / pts.length,
+          z: pts.reduce((s, p) => s + p.z, 0) / pts.length
+        };
+        let N = norm3(cross3(sub3(pts[1], pts[0]), sub3(pts[2], pts[0])));
+        if (dot3(N, sub3(fc, centroid)) < 0) N = { x: -N.x, y: -N.y, z: -N.z };
+        return N;
+      };
+
+      const botN = makeFaceNormal(bot);
+      const botFaceVis = dot3(botN, viewDir) > 1e-4;
+
+      let topFaceVis = false;
+      if (!isApex) {
+        const topN = makeFaceNormal(top);
+        topFaceVis = dot3(topN, viewDir) > 1e-4;
+      }
+
+      const latFaceVis = [];
+      for (let i = 0; i < n; i++) {
+        const ni = (i + 1) % n;
+        const pts = isApex ? [bot[i], bot[ni], top[0]] : [bot[i], bot[ni], top[ni], top[i]];
+        const latN = makeFaceNormal(pts);
+        latFaceVis.push(dot3(latN, viewDir) > 1e-4);
+      }
+
+      const botEdgeVis = [];
+      const topEdgeVis = [];
+      const latEdgeVis = [];
+      const botVertVis = new Array(n).fill(false);
+      const topVertVis = new Array(top.length).fill(false);
+
+      for (let i = 0; i < n; i++) {
+        const prev = (i + n - 1) % n;
+        botEdgeVis.push(botFaceVis || latFaceVis[i]);
+        if (!isApex) topEdgeVis.push(topFaceVis || latFaceVis[i]);
+        latEdgeVis.push(latFaceVis[prev] || latFaceVis[i]);
+
+        if (botFaceVis || latFaceVis[prev] || latFaceVis[i]) botVertVis[i] = true;
+        if (!isApex && (topFaceVis || latFaceVis[prev] || latFaceVis[i])) topVertVis[i] = true;
+      }
+      if (isApex) topVertVis[0] = true;
+
+      return {
+        botFaceVis,
+        topFaceVis,
+        latFaceVis,
+        botEdgeVis,
+        topEdgeVis,
+        latEdgeVis,
+        botVertVis,
+        topVertVis
+      };
+    }
+
+    // =========================================================================
+    // 4. COLOR, SHADING, LABELS & ANIMATED RAY DRAWING UTILITIES
+    // =========================================================================
+    function roundRectPath(ctx, x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+
+    function hexToRgb(hex) {
+      const c = hex.replace('#', '');
+      return {
+        r: parseInt(c.substring(0, 2), 16),
+        g: parseInt(c.substring(2, 4), 16),
+        b: parseInt(c.substring(4, 6), 16)
+      };
+    }
+
+    function shadeFaceColor(hex, normal, alpha = 1) {
+      const { r, g, b } = hexToRgb(hex);
+      const keyDir = norm3({ x: -0.45, y: -0.55, z: 0.72 });
+      const fillDir = norm3({ x: 0.65, y: 0.35, z: 0.32 });
+      const diffKey = Math.max(0, dot3(normal, keyDir));
+      const diffFill = Math.max(0, dot3(normal, fillDir));
+      const light = 0.44 + 0.56 * diffKey + 0.22 * diffFill;
+      const spec = Math.pow(Math.max(0, dot3(normal, norm3({ x: -0.35, y: -0.6, z: 0.75 }))), 18) * 34;
+
+      const rr = Math.min(255, Math.round(r * light + spec));
+      const gg = Math.min(255, Math.round(g * light + spec));
+      const bb = Math.min(255, Math.round(b * light + spec));
+      return `rgba(${rr}, ${gg}, ${bb}, ${alpha})`;
+    }
+
+    function drawAnimatedRay(ctx, x1, y1, x2, y2, color, progress = 1, highlight = false, rayPhase = 0) {
+      if (progress <= 0.005) return;
+      const ex = x1 + (x2 - x1) * progress;
+      const ey = y1 + (y2 - y1) * progress;
+      const dist = Math.hypot(ex - x1, ey - y1);
+      if (dist < 1) return;
+
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = highlight ? 1.85 : 0.9;
+      ctx.globalAlpha = highlight ? 0.95 : 0.52;
+
+      if (state.animateRays) {
+        ctx.setLineDash([5, 4]);
+        ctx.lineDashOffset = -rayPhase * 28;
+      } else {
+        ctx.setLineDash([4, 3]);
+      }
+
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      if (state.animateRays && progress >= 0.98 && dist > 18) {
+        const t = (rayPhase * 0.55) % 1;
+        const bx = x1 + (x2 - x1) * t;
+        const by = y1 + (y2 - y1) * t;
+        ctx.globalAlpha = highlight ? 1 : 0.75;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(bx, by, highlight ? 3.2 : 1.9, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (highlight) {
+          const ang = Math.atan2(y2 - y1, x2 - x1);
+          ctx.translate(bx, by);
+          ctx.rotate(ang);
+          ctx.beginPath();
+          ctx.moveTo(5, 0);
+          ctx.lineTo(-3, -3.2);
+          ctx.lineTo(-3, 3.2);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawLockRing(ctx, x, y, color, rayPhase) {
+      const pulse = (rayPhase * 1.1) % 1;
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.6;
+      ctx.globalAlpha = Math.max(0.15, 1 - pulse);
+      ctx.beginPath();
+      ctx.arc(x, y, 3.5 + pulse * 8.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawGroupedLabels(ctx, items, anchorCx, anchorCy, fontSize = 10) {
+      const groups = [];
+      const eps = 5.5;
+      items.forEach(it => {
+        let g = groups.find(gr => Math.hypot(gr.x - it.x, gr.y - it.y) < eps);
+        if (!g) {
+          g = { x: it.x, y: it.y, entries: [] };
+          groups.push(g);
+        }
+        g.entries.push(it);
+      });
+
+      ctx.save();
+      ctx.font = `700 ${fontSize}px "JetBrains Mono", monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      groups.forEach(g => {
+        g.entries.sort((a, b) => {
+          if (a.vis !== b.vis) return a.vis ? -1 : 1;
+          if (a.isTop !== b.isTop) return a.isTop ? -1 : 1;
+          return 0;
+        });
+
+        const visParts = [];
+        const hidParts = [];
+        g.entries.forEach((e, idx) => {
+          if (idx === 0 && e.vis) visParts.push(e.text);
+          else if (e.vis && g.entries.length === 1) visParts.push(e.text);
+          else if (!e.vis) hidParts.push(e.text);
+          else hidParts.push(e.text);
+        });
+
+        let text = visParts.join(',');
+        if (hidParts.length > 0) {
+          text = text ? `${text}(${hidParts.join(',')})` : `(${hidParts.join(',')})`;
+        }
+
+        const dx = g.x - anchorCx;
+        const dy = g.y - anchorCy;
+        const d = Math.hypot(dx, dy) || 1;
+        const off = g.entries[0].offset || 12;
+        const lx = g.x + (dx / d) * off;
+        const ly = g.y + (dy / d) * off;
+
+        const w = ctx.measureText(text).width + 5;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.86)';
+        ctx.fillRect(lx - w / 2, ly - fontSize * 0.58, w, fontSize * 1.16);
+
+        ctx.fillStyle = g.entries[0].color || '#0f172a';
+        ctx.fillText(text, lx, ly);
+      });
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 5. 2D ORTHOGRAPHIC PROJECTION RENDERER (STAGES 1 -> 2 -> 3)
+    // =========================================================================
+    function render2D(customCtx = null, customW = null, customH = null, customDpr = null) {
+      const ctx = customCtx || ctx2D;
+      const dpr = customDpr || Math.min(window.devicePixelRatio || 1, 2.5);
+      const W = customW || (canvas2D.width / dpr);
+      const H = customH || (canvas2D.height / dpr);
+      if (W < 40 || H < 40) return;
+
+      const geom = buildSolidStages();
+      const { isHP, isApex, isCurved, n, H: solidH, ang1Deg, ang2Deg, s1, s2, s3 } = geom;
+      const maxSt = getActiveStagesCount();
+      const rayPhase = state.rayTime;
+
+      const step = state.stage;
+      const prog = state.stageProgress;
+      const getP = (sIdx) => (step > sIdx ? 1 : step < sIdx ? 0 : prog);
+
+      const getBoundsX = (st) => {
+        const xs = [...st.bot, ...st.top].map(p => p.x);
+        return { min: Math.min(...xs), max: Math.max(...xs) };
+      };
+      const getBoundsY = (st) => {
+        const ys = [...st.bot, ...st.top].map(p => p.y);
+        return { min: Math.min(...ys), max: Math.max(...ys) };
+      };
+      const getBoundsZ = (st) => {
+        const zs = [...st.bot, ...st.top].map(p => p.z);
+        return { min: Math.min(...zs), max: Math.max(...zs) };
+      };
+
+      const b1X = getBoundsX(s1);
+      const b2X = getBoundsX(s2);
+      const b3X = getBoundsX(s3);
+      const b1Y = getBoundsY(s1);
+      const b2Y = getBoundsY(s2);
+      const b3Y = getBoundsY(s3);
+      const b1Z = getBoundsZ(s1);
+      const b2Z = getBoundsZ(s2);
+
+      const gapMm = Math.max(26, state.baseMm * 0.88);
+      const s1OffX = -b1X.min;
+      const s1EndX = s1OffX + b1X.max;
+
+      const s2OffX = s1EndX + gapMm - b2X.min;
+      const s2EndX = s2OffX + b2X.max;
+
+      const s3OffX = s2EndX + gapMm * 1.15 - b3X.min;
+      const s3EndX = s3OffX + b3X.max;
+
+      const totalWmm = (maxSt >= 6 ? s3EndX : maxSt >= 4 ? s2EndX : s1EndX) + 34;
+
+      const planClearMm = 18 - Math.min(b1Y.min, b2Y.min, maxSt >= 6 ? b3Y.min : 0);
+      const planSpanMm = planClearMm + Math.max(b1Y.max, b2Y.max, maxSt >= 6 ? b3Y.max : 0) + 18;
+      const elevSpanMm = Math.max(b1Z.max, b2Z.max, solidH) + 22;
+
+      const aboveMm = isHP ? elevSpanMm : planSpanMm;
+      const belowMm = isHP ? planSpanMm : elevSpanMm;
+      const totalHmm = aboveMm + belowMm + 14;
+
+      const pxPerMm = Math.min((W - 44) / totalWmm, (H - 34) / totalHmm, 3.0);
+      const contentW = totalWmm * pxPerMm;
+      const leftPad = (W - contentW) / 2 + 17 * pxPerMm;
+      const xyY = ((H - totalHmm * pxPerMm) / 2) + (aboveMm + 7) * pxPerMm;
+
+      const planSign = isHP ? 1 : -1;
+      const elevSign = isHP ? -1 : 1;
+
+      const toPlan = (p, offX) => ({
+        x: leftPad + (p.x + offX) * pxPerMm,
+        y: xyY + planSign * (planClearMm + p.y) * pxPerMm
+      });
+
+      const toElev = (p, offX) => ({
+        x: leftPad + (p.x + offX) * pxPerMm,
+        y: xyY + elevSign * p.z * pxPerMm
+      });
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, W, H);
+
+      if (!customCtx) {
+        ctx.translate(state.pan2DX, state.pan2DY);
+        ctx.translate(W / 2, H / 2);
+        ctx.scale(state.zoom2D, state.zoom2D);
+        ctx.translate(-W / 2, -H / 2);
+      }
+
+      const traceCount = isApex ? n + 1 : n * 2;
+      const traceIdx = Math.floor(rayPhase * 0.65) % traceCount;
+      const traceIsTop = traceIdx >= n;
+      const traceLocal = traceIsTop ? (isApex ? 0 : traceIdx - n) : traceIdx;
+
+      // STAGE 1: XY Reference Line with Mirrored V.P. / H.P. Badges
+      const p1 = getP(1);
+      const xStart = leftPad - 18 * pxPerMm;
+      const xEnd = leftPad + (totalWmm - 16) * pxPerMm;
+
+      if (p1 > 0) {
+        const curEnd = xStart + (xEnd - xStart) * p1;
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.9;
+        ctx.beginPath();
+        ctx.moveTo(xStart, xyY);
+        ctx.lineTo(curEnd, xyY);
+        ctx.stroke();
+
+        ctx.font = '700 12px "Inter", sans-serif';
+        ctx.fillStyle = '#0f172a';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('X', xStart - 5, xyY);
+
+        if (p1 >= 0.95) {
+          ctx.textAlign = 'left';
+          ctx.fillText('Y', xEnd + 5, xyY);
+        }
+
+        const drawPlaneTag = (tx, ty, txt, bg, fg) => {
+          ctx.font = '700 9.5px "JetBrains Mono", monospace';
+          const tw = ctx.measureText(txt).width + 8;
+          ctx.fillStyle = bg;
+          roundRectPath(ctx, tx - tw / 2, ty - 7.5, tw, 15, 4);
+          ctx.fill();
+          ctx.fillStyle = fg;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(txt, tx, ty);
+        };
+
+        drawPlaneTag(xStart + 18, xyY - 12, 'V.P.', '#e0f2fe', '#0369a1');
+        drawPlaneTag(xStart + 18, xyY + 13, 'H.P.', '#f0fdfa', '#0f766e');
+        if (p1 >= 0.95) {
+          drawPlaneTag(xEnd - 18, xyY - 12, 'V.P.', '#e0f2fe', '#0369a1');
+          drawPlaneTag(xEnd - 18, xyY + 13, 'H.P.', '#f0fdfa', '#0f766e');
+        }
+      }
+
+      const drawSolidOrthoView = (st, offX, isElevView, stageNum, alpha = 1) => {
+        const mapPt = (p) => (isElevView ? toElev(p, offX) : toPlan(p, offX));
+        const bot2 = st.bot.map(mapPt);
+        const top2 = st.top.map(mapPt);
+        const ax2 = st.axis.map(mapPt);
+
+        const viewDir = isElevView
+          ? { x: 0, y: 1, z: 0 }
+          : { x: 0, y: 0, z: 1 };
+        const vis = computeSolidVisibility(st.bot, st.top, isApex, viewDir);
+
+        let smoothBot2 = null, smoothTop2 = null, smoothVis = null;
+        if (isCurved) {
+          const segs = 36;
+          const R = state.baseMm / 2;
+          const pivotU = geom.base.spanU;
+          const cosT = Math.cos(geom.tiltRad), sinT = Math.sin(geom.tiltRad);
+          const allS2 = [...s2.bot, ...s2.top];
+          const cx2 = (Math.min(...allS2.map(p => p.x)) + Math.max(...allS2.map(p => p.x))) / 2;
+          const cy2 = (Math.min(...allS2.map(p => p.y)) + Math.max(...allS2.map(p => p.y))) / 2;
+          const cosR = Math.cos(geom.rot2Rad), sinR = Math.sin(geom.rot2Rad);
+
+          const xform = (x, y, z) => {
+            let p = { x, y, z };
+            if (stageNum >= 2) {
+              const du = p.x - pivotU;
+              p = { x: pivotU + du * cosT + p.z * sinT, y: p.y, z: -du * sinT + p.z * cosT };
+            }
+            if (stageNum >= 3) {
+              const dx = p.x - cx2, dy = p.y - cy2;
+              p = { x: dx * cosR - dy * sinR, y: dx * sinR + dy * cosR, z: p.z };
+            }
+            return p;
+          };
+
+          const smBot3 = [], smTop3 = [];
+          for (let i = 0; i < segs; i++) {
+            const a = (i * 2 * Math.PI) / segs;
+            const u = geom.base.centerU + R * Math.cos(a);
+            const v = R * Math.sin(a);
+            smBot3.push(xform(u, v, 0));
+            if (!isApex) smTop3.push(xform(u, v, solidH));
+          }
+          if (isApex) smTop3.push(st.top[0]);
+          smoothVis = computeSolidVisibility(smBot3, smTop3, isApex, viewDir);
+          smoothBot2 = smBot3.map(mapPt);
+          smoothTop2 = smTop3.map(mapPt);
+        }
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        if (isCurved && smoothBot2) {
+          const m = smoothBot2.length;
+          ctx.fillStyle = 'rgba(37, 99, 235, 0.08)';
+          for (let i = 0; i < m; i++) {
+            if (!smoothVis.latFaceVis[i]) continue;
+            const ni = (i + 1) % m;
+            ctx.beginPath();
+            ctx.moveTo(smoothBot2[i].x, smoothBot2[i].y);
+            ctx.lineTo(smoothBot2[ni].x, smoothBot2[ni].y);
+            if (isApex) ctx.lineTo(smoothTop2[0].x, smoothTop2[0].y);
+            else {
+              ctx.lineTo(smoothTop2[ni].x, smoothTop2[ni].y);
+              ctx.lineTo(smoothTop2[i].x, smoothTop2[i].y);
+            }
+            ctx.closePath();
+            ctx.fill();
+          }
+          if (smoothVis.botFaceVis) {
+            ctx.fillStyle = 'rgba(29, 78, 216, 0.09)';
+            ctx.beginPath();
+            smoothBot2.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+            ctx.closePath();
+            ctx.fill();
+          }
+          if (!isApex && smoothVis.topFaceVis) {
+            ctx.fillStyle = 'rgba(15, 118, 110, 0.11)';
+            ctx.beginPath();
+            smoothTop2.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+            ctx.closePath();
+            ctx.fill();
+          }
+        } else {
+          for (let i = 0; i < n; i++) {
+            if (!vis.latFaceVis[i]) continue;
+            const ni = (i + 1) % n;
+            const col = FACE_COLORS[i % FACE_COLORS.length];
+            ctx.fillStyle = shadeFaceColor(col, { x: 0, y: 0, z: 1 }, 0.10);
+            ctx.beginPath();
+            ctx.moveTo(bot2[i].x, bot2[i].y);
+            ctx.lineTo(bot2[ni].x, bot2[ni].y);
+            if (isApex) {
+              ctx.lineTo(top2[0].x, top2[0].y);
+            } else {
+              ctx.lineTo(top2[ni].x, top2[ni].y);
+              ctx.lineTo(top2[i].x, top2[i].y);
+            }
+            ctx.closePath();
+            ctx.fill();
+          }
+          if (vis.botFaceVis) {
+            ctx.fillStyle = 'rgba(29, 78, 216, 0.08)';
+            ctx.beginPath();
+            bot2.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+            ctx.closePath();
+            ctx.fill();
+          }
+          if (!isApex && vis.topFaceVis) {
+            ctx.fillStyle = 'rgba(15, 118, 110, 0.10)';
+            ctx.beginPath();
+            top2.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+
+        // Axis Centerline (Crimson Red dash-dot)
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 1.25;
+        ctx.setLineDash([8, 3, 2, 3]);
+        ctx.beginPath();
+        ctx.moveTo(ax2[0].x, ax2[0].y);
+        ctx.lineTo(ax2[1].x, ax2[1].y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const drawEdge = (pA, pB, color, isVisible, width = 2.0) => {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = isVisible ? width : 1.3;
+          ctx.setLineDash(isVisible ? [] : [4.5, 3.5]);
+          ctx.beginPath();
+          ctx.moveTo(pA.x, pA.y);
+          ctx.lineTo(pB.x, pB.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        };
+
+        if (isCurved && smoothBot2) {
+          const m = smoothBot2.length;
+          for (let pass = 0; pass < 2; pass++) {
+            const wantVis = pass === 1;
+            for (let i = 0; i < m; i++) {
+              const ni = (i + 1) % m;
+              if (smoothVis.botEdgeVis[i] === wantVis) {
+                drawEdge(smoothBot2[i], smoothBot2[ni], '#1d4ed8', wantVis, 2.2);
+              }
+            }
+            if (wantVis) {
+              for (let i = 0; i < m; i++) {
+                const prev = (i + m - 1) % m;
+                const isSilhouette = smoothVis.latFaceVis[i] !== smoothVis.latFaceVis[prev];
+                if (isSilhouette) {
+                  const tPt = isApex ? smoothTop2[0] : smoothTop2[i];
+                  drawEdge(smoothBot2[i], tPt, '#2563eb', true, 2.1);
+                }
+              }
+            }
+            if (!isApex) {
+              for (let i = 0; i < m; i++) {
+                const ni = (i + 1) % m;
+                if (smoothVis.topEdgeVis[i] === wantVis) {
+                  drawEdge(smoothTop2[i], smoothTop2[ni], '#0f766e', wantVis, 2.2);
+                }
+              }
+            }
+          }
+          ctx.fillStyle = '#0f172a';
+          bot2.forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, 1.8, 0, Math.PI * 2); ctx.fill(); });
+          if (!isApex) {
+            ctx.fillStyle = '#0f766e';
+            top2.forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, 1.8, 0, Math.PI * 2); ctx.fill(); });
+          }
+        } else {
+          for (let pass = 0; pass < 2; pass++) {
+            const wantVis = pass === 1;
+            for (let i = 0; i < n; i++) {
+              const ni = (i + 1) % n;
+              if (vis.botEdgeVis[i] === wantVis) {
+                drawEdge(bot2[i], bot2[ni], '#1d4ed8', wantVis, 2.2);
+              }
+            }
+            for (let i = 0; i < n; i++) {
+              const tPt = isApex ? top2[0] : top2[i];
+              if (vis.latEdgeVis[i] === wantVis) {
+                drawEdge(bot2[i], tPt, FACE_COLORS[i % FACE_COLORS.length], wantVis, 2.0);
+              }
+            }
+            if (!isApex) {
+              for (let i = 0; i < n; i++) {
+                const ni = (i + 1) % n;
+                if (vis.topEdgeVis[i] === wantVis) {
+                  drawEdge(top2[i], top2[ni], '#0f766e', wantVis, 2.2);
+                }
+              }
+            }
+          }
+        }
+
+        const sub = stageNum === 1 ? '' : stageNum === 2 ? '₁' : '₂';
+        const prime = (isElevView === isHP) ? "'" : '';
+        const all2 = [...bot2, ...top2];
+        const cx = all2.reduce((s, p) => s + p.x, 0) / all2.length;
+        const cy = all2.reduce((s, p) => s + p.y, 0) / all2.length;
+
+        const lblItems = [];
+        bot2.forEach((p, i) => {
+          lblItems.push({
+            x: p.x,
+            y: p.y,
+            text: `${i + 1}${sub}${prime}`,
+            vis: vis.botVertVis[i],
+            isTop: false,
+            color: '#1d4ed8',
+            offset: 13
+          });
+        });
+        top2.forEach((p, i) => {
+          lblItems.push({
+            x: p.x,
+            y: p.y,
+            text: isApex ? `o${sub}${prime}` : `${String.fromCharCode(97 + i)}${sub}${prime}`,
+            vis: vis.topVertVis[i],
+            isTop: true,
+            color: isApex ? '#dc2626' : '#0f766e',
+            offset: 13
+          });
+        });
+
+        drawGroupedLabels(ctx, lblItems, cx, cy, Math.max(8.5, Math.min(10.5, pxPerMm * 3.8)));
+        ctx.restore();
+
+        return { bot2, top2, ax2 };
+      };
+
+      // STAGE 2 & 3: Initial Plan & Elevation Views + Projectors
+      const p2 = getP(2);
+      const p3 = getP(3);
+
+      if (p2 > 0) {
+        drawSolidOrthoView(s1, s1OffX, false, 1, Math.min(1, p2 * 1.4));
+
+        const cX1 = leftPad + (s1OffX + (b1X.min + b1X.max) / 2) * pxPerMm;
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '700 9.5px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('STAGE 1 (INITIAL)', cX1, xyY + planSign * (planSpanMm - 5) * pxPerMm);
+      }
+
+      if (p3 > 0) {
+        const s1BotP = s1.bot.map(p => toPlan(p, s1OffX));
+        const s1BotE = s1.bot.map(p => toElev(p, s1OffX));
+        const s1TopE = s1.top.map(p => toElev(p, s1OffX));
+
+        s1BotP.forEach((bp, i) => {
+          const targetY = isApex ? s1BotE[i].y : s1TopE[i].y;
+          const isHL = state.animateRays && traceLocal === i && maxSt === 3;
+          drawAnimatedRay(ctx, bp.x, bp.y, bp.x, targetY, '#64748b', Math.min(1, p3 * 1.4), isHL, rayPhase);
+        });
+        if (isApex) {
+          const axP = toPlan(s1.axis[0], s1OffX);
+          const axE = toElev(s1.axis[1], s1OffX);
+          drawAnimatedRay(ctx, axP.x, axP.y, axE.x, axE.y, '#dc2626', Math.min(1, p3 * 1.4), false, rayPhase);
+        }
+
+        if (p3 > 0.35) {
+          drawSolidOrthoView(s1, s1OffX, true, 1, Math.min(1, (p3 - 0.35) / 0.65));
+
+          const dimX = leftPad + (s1OffX + b1X.min) * pxPerMm - 14;
+          const y0 = xyY;
+          const yH = xyY + elevSign * solidH * pxPerMm;
+          ctx.save();
+          ctx.strokeStyle = '#64748b';
+          ctx.fillStyle = '#475569';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(dimX, y0);
+          ctx.lineTo(dimX, yH);
+          ctx.stroke();
+          ctx.translate(dimX - 5, (y0 + yH) / 2);
+          ctx.rotate(-Math.PI / 2);
+          ctx.font = '700 9px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`H=${solidH}mm`, 0, 0);
+          ctx.restore();
+        }
+      }
+
+      // STAGE 4 & 5: Inclined Elevation + Stage 1->2 Projectors + Stage 2 Plan
+      const p4 = getP(4);
+      const p5 = getP(5);
+
+      if (maxSt >= 5 && p4 > 0) {
+        drawSolidOrthoView(s2, s2OffX, true, 2, Math.min(1, p4 * 1.3));
+
+        if (ang1Deg > 0) {
+          const ax0 = toElev(s2.axis[0], s2OffX);
+          const ax1 = toElev(s2.axis[1], s2OffX);
+          const dx = ax1.x - ax0.x;
+          const dy = ax1.y - ax0.y;
+          if (Math.abs(dy) > 1) {
+            const tXY = (xyY - ax0.y) / dy;
+            const ix = ax0.x + dx * tXY;
+            ctx.save();
+            ctx.strokeStyle = '#dc2626';
+            ctx.lineWidth = 1.2;
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(ix, xyY);
+            ctx.lineTo(ax0.x, ax0.y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            const arcR = 22;
+            const axisAng = Math.atan2(dy, dx);
+            ctx.beginPath();
+            if (isHP) ctx.arc(ix, xyY, arcR, axisAng, 0, false);
+            else ctx.arc(ix, xyY, arcR, 0, axisAng, false);
+            ctx.stroke();
+
+            ctx.fillStyle = '#dc2626';
+            ctx.font = '700 9.5px "JetBrains Mono", monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText(`${isHP ? 'θ' : 'φ'}=${ang1Deg}°`, ix + arcR + 4, xyY + elevSign * 10);
+            ctx.restore();
+          }
+        }
+      }
+
+      if (maxSt >= 5 && p5 > 0) {
+        const s1BotP = s1.bot.map(p => toPlan(p, s1OffX));
+        const s2BotE = s2.bot.map(p => toElev(p, s2OffX));
+        const s2BotP = s2.bot.map(p => toPlan(p, s2OffX));
+        const s1TopP = s1.top.map(p => toPlan(p, s1OffX));
+        const s2TopE = s2.top.map(p => toElev(p, s2OffX));
+        const s2TopP = s2.top.map(p => toPlan(p, s2OffX));
+
+        const rayProg = Math.min(1, p5 * 1.45);
+        s2BotP.forEach((pt, i) => {
+          const isHL = state.animateRays && !traceIsTop && traceLocal === i;
+          drawAnimatedRay(ctx, s1BotP[i].x, s1BotP[i].y, pt.x, pt.y, '#0284c7', rayProg, isHL, rayPhase);
+          drawAnimatedRay(ctx, s2BotE[i].x, s2BotE[i].y, pt.x, pt.y, '#0284c7', rayProg, isHL, rayPhase);
+          if (isHL && rayProg >= 0.98) drawLockRing(ctx, pt.x, pt.y, '#0284c7', rayPhase);
+        });
+        s2TopP.forEach((pt, i) => {
+          const isHL = state.animateRays && traceIsTop && traceLocal === i;
+          drawAnimatedRay(ctx, s1TopP[i].x, s1TopP[i].y, pt.x, pt.y, '#0d9488', rayProg, isHL, rayPhase);
+          drawAnimatedRay(ctx, s2TopE[i].x, s2TopE[i].y, pt.x, pt.y, '#0d9488', rayProg, isHL, rayPhase);
+          if (isHL && rayProg >= 0.98) drawLockRing(ctx, pt.x, pt.y, '#0d9488', rayPhase);
+        });
+
+        if (p5 > 0.35) {
+          drawSolidOrthoView(s2, s2OffX, false, 2, Math.min(1, (p5 - 0.35) / 0.65));
+
+          const cX2 = leftPad + (s2OffX + (b2X.min + b2X.max) / 2) * pxPerMm;
+          ctx.fillStyle = '#0369a1';
+          ctx.font = '700 9.5px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`STAGE 2 (${isHP ? 'θ' : 'φ'}=${ang1Deg}°)`, cX2, xyY + planSign * (planSpanMm - 5) * pxPerMm);
+        }
+      }
+
+      // STAGE 6, 7 & 8: Rotated Stage 3 Plan + Orthogonal Rays + Final Elevation
+      const p6 = getP(6);
+      const p7 = getP(7);
+      const p8 = getP(8);
+
+      if (maxSt >= 8 && p6 > 0) {
+        drawSolidOrthoView(s3, s3OffX, false, 3, Math.min(1, p6 * 1.35));
+
+        if (ang2Deg > 0) {
+          const a0 = toPlan(s3.axis[0], s3OffX);
+          const a1 = toPlan(s3.axis[1], s3OffX);
+          const adx = a1.x - a0.x;
+          const ady = a1.y - a0.y;
+          ctx.save();
+          ctx.strokeStyle = '#7c3aed';
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(a0.x - 10, a0.y);
+          ctx.lineTo(a0.x + 32, a0.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          if (Math.hypot(adx, ady) > 4) {
+            const axisAng2 = Math.atan2(ady, adx);
+            const arcR2 = 18;
+            ctx.beginPath();
+            if (axisAng2 >= 0) ctx.arc(a0.x, a0.y, arcR2, 0, axisAng2, false);
+            else ctx.arc(a0.x, a0.y, arcR2, axisAng2, 0, false);
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = '#7c3aed';
+          ctx.font = '700 9.5px "JetBrains Mono", monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(`${isHP ? 'φ' : 'θ'}=${ang2Deg}°`, a0.x + 21, a0.y + planSign * 11);
+          ctx.restore();
+        }
+
+        const cX3 = leftPad + (s3OffX + (b3X.min + b3X.max) / 2) * pxPerMm;
+        ctx.fillStyle = '#6d28d9';
+        ctx.font = '700 9.5px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`STAGE 3 (${isHP ? 'φ' : 'θ'}=${ang2Deg}°)`, cX3, xyY + planSign * (planSpanMm - 5) * pxPerMm);
+      }
+
+      if (maxSt >= 8 && p7 > 0) {
+        const s2BotE = s2.bot.map(p => toElev(p, s2OffX));
+        const s3BotP = s3.bot.map(p => toPlan(p, s3OffX));
+        const s3BotE = s3.bot.map(p => toElev(p, s3OffX));
+        const s2TopE = s2.top.map(p => toElev(p, s2OffX));
+        const s3TopP = s3.top.map(p => toPlan(p, s3OffX));
+        const s3TopE = s3.top.map(p => toElev(p, s3OffX));
+
+        s3BotE.forEach((pt, i) => {
+          const isHL = state.animateRays && !traceIsTop && traceLocal === i;
+          drawAnimatedRay(ctx, s2BotE[i].x, s2BotE[i].y, pt.x, pt.y, '#7c3aed', p7, isHL, rayPhase);
+          drawAnimatedRay(ctx, s3BotP[i].x, s3BotP[i].y, pt.x, pt.y, '#7c3aed', p7, isHL, rayPhase);
+          if (isHL && p7 >= 0.98) drawLockRing(ctx, pt.x, pt.y, '#7c3aed', rayPhase);
+        });
+        s3TopE.forEach((pt, i) => {
+          const isHL = state.animateRays && traceIsTop && traceLocal === i;
+          drawAnimatedRay(ctx, s2TopE[i].x, s2TopE[i].y, pt.x, pt.y, '#d97706', p7, isHL, rayPhase);
+          drawAnimatedRay(ctx, s3TopP[i].x, s3TopP[i].y, pt.x, pt.y, '#d97706', p7, isHL, rayPhase);
+          if (isHL && p7 >= 0.98) drawLockRing(ctx, pt.x, pt.y, '#d97706', rayPhase);
+        });
+      }
+
+      if (maxSt >= 8 && p8 > 0) {
+        drawSolidOrthoView(s3, s3OffX, true, 3, Math.min(1, p8 * 1.25));
+      }
+
+      ctx.restore();
+
+      // Live Trace Status Pill at Bottom-Left of 2D Canvas
+      if (state.animateRays && !customCtx) {
+        const lblBase = traceIsTop
+          ? (isApex ? 'o' : String.fromCharCode(97 + traceLocal))
+          : String(traceLocal + 1);
+        const traceTxt = maxSt >= 8
+          ? `⚡ Trace: ${lblBase} → ${lblBase}₁ → ${lblBase}₂${isHP ? "'" : ''}`
+          : maxSt >= 5
+            ? `⚡ Trace: ${lblBase} → ${lblBase}₁`
+            : `⚡ Trace: ${lblBase} → ${lblBase}${isHP ? "'" : ''}`;
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.font = '700 9.5px "JetBrains Mono", monospace';
+        const tw = ctx.measureText(traceTxt).width + 14;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
+        roundRectPath(ctx, 8, H - 25, tw, 19, 6);
+        ctx.fill();
+        ctx.fillStyle = traceIsTop ? '#5eead4' : '#93c5fd';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(traceTxt, 15, H - 15.5);
+        ctx.restore();
+      }
+    }
+
+    // =========================================================================
+    // 6. STUDIO-LIT 3D FIRST QUADRANT RENDERER (100% OPAQUE + V.P./H.P. NAMES)
+    // =========================================================================
+    function render3D(customCtx = null, customW = null, customH = null, customDpr = null) {
+      const ctx = customCtx || ctx3D;
+      const dpr = customDpr || Math.min(window.devicePixelRatio || 1, 2.5);
+      const W = customW || (canvas3D.width / dpr);
+      const H = customH || (canvas3D.height / dpr);
+      if (W < 40 || H < 40) return;
+
+      const geom = buildSolidStages();
+      const { isHP, isApex, isCurved, n, base, H: solidH, s1, s2, s3 } = geom;
+      const maxSt = getActiveStagesCount();
+      const activeSt = (state.stage >= 6 && maxSt >= 8) ? s3 : (state.stage >= 4 && maxSt >= 5) ? s2 : s1;
+
+      const allSrc = [...activeSt.bot, ...activeSt.top];
+      const cxSrc = (Math.min(...allSrc.map(p => p.x)) + Math.max(...allSrc.map(p => p.x))) / 2;
+      const minY = Math.min(...allSrc.map(p => p.y));
+      const minZ = Math.min(...allSrc.map(p => p.z));
+
+      const mapToFirstQuad = (p) => {
+        if (isHP) {
+          return {
+            x: p.x - cxSrc,
+            y: (p.y - minY) + 22,
+            z: p.z - minZ,
+            lbl: p.lbl
+          };
+        } else {
+          return {
+            x: p.x - cxSrc,
+            y: p.z - minZ,
+            z: (p.y - minY) + 22,
+            lbl: p.lbl
+          };
+        }
+      };
+
+      const bot3 = activeSt.bot.map(mapToFirstQuad);
+      const top3 = activeSt.top.map(mapToFirstQuad);
+
+      const yaw = state.yaw3D;
+      const pitch = state.pitch3D;
+      const cyaw = Math.cos(yaw), syaw = Math.sin(yaw);
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+
+      const camDir = norm3({
+        x: -syaw * cp,
+        y: cyaw * cp,
+        z: sp
+      });
+
+      const scale3 = (Math.min(W, H) / 230) * state.zoom3D;
+      const originX = W * 0.50;
+      const originY = H * 0.60;
+
+      const proj3 = (pt) => {
+        const x = pt.x;
+        const y = pt.y - 48;
+        const z = pt.z - 36;
+        const rx = x * cyaw + y * syaw;
+        const ry = -x * syaw + y * cyaw;
+        const rz = z;
+        const sx = originX + rx * scale3;
+        const sy = originY - (rz * cp - ry * sp) * scale3;
+        const depth = ry * cp + rz * sp;
+        return { x: sx, y: sy, depth };
+      };
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, W, H);
+
+      const halfX = 95;
+      const depthY = 128;
+      const heightZ = 122;
+
+      // 1. Vertical Plane (V.P.) with Studio Gradient
+      const vpCorners = [
+        proj3({ x: -halfX, y: 0, z: 0 }),
+        proj3({ x: halfX, y: 0, z: 0 }),
+        proj3({ x: halfX, y: 0, z: heightZ }),
+        proj3({ x: -halfX, y: 0, z: heightZ })
+      ];
+      const vpGrad = ctx.createLinearGradient(vpCorners[3].x, vpCorners[3].y, vpCorners[0].x, vpCorners[0].y);
+      vpGrad.addColorStop(0, 'rgba(219, 234, 254, 0.72)');
+      vpGrad.addColorStop(1, 'rgba(241, 245, 249, 0.86)');
+      ctx.fillStyle = vpGrad;
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      vpCorners.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 2. Horizontal Plane (H.P.) with Studio Gradient
+      const hpCorners = [
+        proj3({ x: -halfX, y: 0, z: 0 }),
+        proj3({ x: halfX, y: 0, z: 0 }),
+        proj3({ x: halfX, y: depthY, z: 0 }),
+        proj3({ x: -halfX, y: depthY, z: 0 })
+      ];
+      const hpGrad = ctx.createLinearGradient(hpCorners[0].x, hpCorners[0].y, hpCorners[3].x, hpCorners[3].y);
+      hpGrad.addColorStop(0, 'rgba(240, 253, 250, 0.88)');
+      hpGrad.addColorStop(1, 'rgba(204, 251, 241, 0.62)');
+      ctx.fillStyle = hpGrad;
+      ctx.beginPath();
+      hpCorners.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // CAD grid on V.P. and H.P.
+      ctx.strokeStyle = 'rgba(100, 116, 139, 0.2)';
+      ctx.lineWidth = 0.8;
+      for (let gx = -75; gx <= 75; gx += 25) {
+        let a = proj3({ x: gx, y: 0, z: 0 }), b = proj3({ x: gx, y: 0, z: heightZ }), c = proj3({ x: gx, y: depthY, z: 0 });
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+        ctx.moveTo(a.x, a.y); ctx.lineTo(c.x, c.y);
+        ctx.stroke();
+      }
+      for (let g = 25; g < heightZ; g += 25) {
+        let a = proj3({ x: -halfX, y: 0, z: g }), b = proj3({ x: halfX, y: 0, z: g });
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+      for (let g = 25; g < depthY; g += 25) {
+        let a = proj3({ x: -halfX, y: g, z: 0 }), b = proj3({ x: halfX, y: g, z: 0 });
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+
+      // 3. Bold XY Reference Line
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(vpCorners[0].x, vpCorners[0].y);
+      ctx.lineTo(vpCorners[1].x, vpCorners[1].y);
+      ctx.stroke();
+
+      const drawClampedBadge = (pt, text, bg, fg, padX = 6) => {
+        ctx.save();
+        ctx.font = '700 9.5px "JetBrains Mono", monospace';
+        const tw = ctx.measureText(text).width + padX * 2;
+        const bh = 16;
+        const bx = Math.max(tw / 2 + 6, Math.min(W - tw / 2 - 6, pt.x));
+        const by = Math.max(bh / 2 + 6, Math.min(H - bh / 2 - 6, pt.y));
+        ctx.fillStyle = bg;
+        ctx.strokeStyle = fg;
+        ctx.lineWidth = 1;
+        roundRectPath(ctx, bx - tw / 2, by - bh / 2, tw, bh, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = fg;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, bx, by);
+        ctx.restore();
+      };
+
+      drawClampedBadge(proj3({ x: -halfX - 9, y: 0, z: 0 }), 'X', '#0f172a', '#ffffff', 5);
+      drawClampedBadge(proj3({ x: halfX + 9, y: 0, z: 0 }), 'Y', '#0f172a', '#ffffff', 5);
+      drawClampedBadge(proj3({ x: -halfX + 46, y: 0, z: heightZ - 12 }), 'V.P. (Vertical Plane)', '#eff6ff', '#1d4ed8', 6);
+      drawClampedBadge(proj3({ x: -halfX + 52, y: depthY - 12, z: 0 }), 'H.P. (Horizontal Plane)', '#f0fdfa', '#0f766e', 6);
+
+      // 4. Projected Shadows on H.P. (Top View, z=0) & V.P. (Front View, y=0)
+      const drawPlaneShadow = (projPtsBot, projPtsTop, fillCol, strokeCol) => {
+        ctx.save();
+        ctx.fillStyle = fillCol;
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = 1.5;
+        for (let i = 0; i < n; i++) {
+          const ni = (i + 1) % n;
+          ctx.beginPath();
+          ctx.moveTo(projPtsBot[i].x, projPtsBot[i].y);
+          ctx.lineTo(projPtsBot[ni].x, projPtsBot[ni].y);
+          if (isApex) ctx.lineTo(projPtsTop[0].x, projPtsTop[0].y);
+          else {
+            ctx.lineTo(projPtsTop[ni].x, projPtsTop[ni].y);
+            ctx.lineTo(projPtsTop[i].x, projPtsTop[i].y);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        projPtsBot.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        if (!isApex) {
+          ctx.beginPath();
+          projPtsTop.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+      };
+
+      const hpBotP = bot3.map(p => proj3({ x: p.x, y: p.y, z: 0 }));
+      const hpTopP = top3.map(p => proj3({ x: p.x, y: p.y, z: 0 }));
+      const vpBotP = bot3.map(p => proj3({ x: p.x, y: 0, z: p.z }));
+      const vpTopP = top3.map(p => proj3({ x: p.x, y: 0, z: p.z }));
+
+      drawPlaneShadow(hpBotP, hpTopP, 'rgba(13, 148, 136, 0.14)', '#0f766e');
+      drawPlaneShadow(vpBotP, vpTopP, 'rgba(37, 99, 235, 0.14)', '#1d4ed8');
+
+      // 5. Animated 3D Orthographic Projectors
+      const objBotP = bot3.map(proj3);
+      const objTopP = top3.map(proj3);
+      const isOpaque = state.opacity3D >= 99;
+      const rayStep = isCurved ? 2 : 1;
+
+      for (let i = 0; i < n; i += rayStep) {
+        drawAnimatedRay(ctx, objBotP[i].x, objBotP[i].y, hpBotP[i].x, hpBotP[i].y, '#0d9488', 1, false, state.rayTime);
+        drawAnimatedRay(ctx, objBotP[i].x, objBotP[i].y, vpBotP[i].x, vpBotP[i].y, '#2563eb', 1, false, state.rayTime);
+      }
+      for (let i = 0; i < top3.length; i += (isApex ? 1 : rayStep)) {
+        drawAnimatedRay(ctx, objTopP[i].x, objTopP[i].y, hpTopP[i].x, hpTopP[i].y, '#0d9488', 1, false, state.rayTime);
+        drawAnimatedRay(ctx, objTopP[i].x, objTopP[i].y, vpTopP[i].x, vpTopP[i].y, '#2563eb', 1, false, state.rayTime);
+      }
+
+      // 6. Build 3D Solid Mesh (32 smooth segments for Cylinders/Cones)
+      let meshBot = bot3;
+      let meshTop = top3;
+      if (isCurved) {
+        const segs = 32;
+        const R = state.baseMm / 2;
+        const smoothRaw = [];
+        for (let i = 0; i < segs; i++) {
+          const a = (i * 2 * Math.PI) / segs;
+          smoothRaw.push({ u: base.centerU + R * Math.cos(a), v: R * Math.sin(a) });
+        }
+        const pivotU = base.spanU;
+        const cosT = Math.cos(geom.tiltRad), sinT = Math.sin(geom.tiltRad);
+        const allS2 = [...s2.bot, ...s2.top];
+        const cx2 = (Math.min(...allS2.map(p => p.x)) + Math.max(...allS2.map(p => p.x))) / 2;
+        const cy2 = (Math.min(...allS2.map(p => p.y)) + Math.max(...allS2.map(p => p.y))) / 2;
+        const cosR = Math.cos(geom.rot2Rad), sinR = Math.sin(geom.rot2Rad);
+
+        const transformSmooth = (x, y, z) => {
+          let p = { x, y, z };
+          if (state.stage >= 4 && maxSt >= 5) {
+            const du = p.x - pivotU;
+            p = { x: pivotU + du * cosT + p.z * sinT, y: p.y, z: -du * sinT + p.z * cosT };
+          }
+          if (state.stage >= 6 && maxSt >= 8) {
+            const dx = p.x - cx2, dy = p.y - cy2;
+            p = { x: dx * cosR - dy * sinR, y: dx * sinR + dy * cosR, z: p.z };
+          }
+          return mapToFirstQuad(p);
+        };
+        meshBot = smoothRaw.map(pt => transformSmooth(pt.u, pt.v, 0));
+        meshTop = isApex ? top3 : smoothRaw.map(pt => transformSmooth(pt.u, pt.v, solidH));
+      }
+
+      const mN = meshBot.length;
+      const allMesh = [...meshBot, ...meshTop];
+      const mCent = {
+        x: allMesh.reduce((s, p) => s + p.x, 0) / allMesh.length,
+        y: allMesh.reduce((s, p) => s + p.y, 0) / allMesh.length,
+        z: allMesh.reduce((s, p) => s + p.z, 0) / allMesh.length
+      };
+
+      const faces = [];
+      const addFace = (pts3, color, strokeColor, isCurvedLat = false) => {
+        const fc = {
+          x: pts3.reduce((s, p) => s + p.x, 0) / pts3.length,
+          y: pts3.reduce((s, p) => s + p.y, 0) / pts3.length,
+          z: pts3.reduce((s, p) => s + p.z, 0) / pts3.length
+        };
+        let N = norm3(cross3(sub3(pts3[1], pts3[0]), sub3(pts3[2], pts3[0])));
+        if (dot3(N, sub3(fc, mCent)) < 0) N = { x: -N.x, y: -N.y, z: -N.z };
+        const pts2 = pts3.map(proj3);
+        const avgDepth = pts2.reduce((s, p) => s + p.depth, 0) / pts2.length;
+        const front = dot3(N, camDir) > 0;
+        faces.push({ pts2, N, color, strokeColor, avgDepth, front, isCurvedLat });
+      };
+
+      addFace(meshBot, '#1d4ed8', '#1e3a8a', false);
+      if (!isApex) addFace(meshTop, '#0f766e', '#115e59', false);
+      for (let i = 0; i < mN; i++) {
+        const ni = (i + 1) % mN;
+        const pts = isApex ? [meshBot[i], meshBot[ni], meshTop[0]] : [meshBot[i], meshBot[ni], meshTop[ni], meshTop[i]];
+        const col = isCurved ? '#2563eb' : FACE_COLORS[i % FACE_COLORS.length];
+        addFace(pts, col, '#0f172a', isCurved);
+      }
+
+      faces.sort((a, b) => a.avgDepth - b.avgDepth);
+      const faceAlpha = isOpaque ? 1.0 : state.opacity3D / 100;
+
+      faces.forEach(f => {
+        if (isOpaque && !f.front) return;
+
+        ctx.save();
+        ctx.fillStyle = shadeFaceColor(f.color, f.N, faceAlpha);
+        ctx.beginPath();
+        f.pts2.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+        ctx.closePath();
+        ctx.fill();
+
+        if (f.isCurvedLat) {
+          ctx.strokeStyle = shadeFaceColor(f.color, f.N, faceAlpha);
+          ctx.lineWidth = 0.7;
+          ctx.stroke();
+        } else {
+          ctx.strokeStyle = isOpaque ? f.strokeColor : (f.front ? f.strokeColor : 'rgba(15, 23, 42, 0.35)');
+          ctx.lineWidth = f.front ? 1.6 : 0.9;
+          if (!f.front && !isOpaque) ctx.setLineDash([4, 3]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        ctx.restore();
+      });
+
+      // 7. Complete 3D, V.P. Front View & H.P. Top View Vertex Naming
+      if (state.showNames3D) {
+        const vis3 = computeSolidVisibility(bot3, top3, isApex, camDir);
+
+        const vpAll = [...vpBotP, ...vpTopP];
+        const vpCx = vpAll.reduce((s, p) => s + p.x, 0) / vpAll.length;
+        const vpCy = vpAll.reduce((s, p) => s + p.y, 0) / vpAll.length;
+        const vpItems = [
+          ...vpBotP.map((p, i) => ({ x: p.x, y: p.y, text: `${i + 1}'`, vis: true, isTop: false, color: '#1d4ed8', offset: 11 })),
+          ...vpTopP.map((p, i) => ({ x: p.x, y: p.y, text: isApex ? "o'" : `${String.fromCharCode(97 + i)}'`, vis: true, isTop: true, color: '#0f766e', offset: 11 }))
+        ];
+        drawGroupedLabels(ctx, vpItems, vpCx, vpCy, 8.5);
+
+        const hpAll = [...hpBotP, ...hpTopP];
+        const hpCx = hpAll.reduce((s, p) => s + p.x, 0) / hpAll.length;
+        const hpCy = hpAll.reduce((s, p) => s + p.y, 0) / hpAll.length;
+        const hpItems = [
+          ...hpBotP.map((p, i) => ({ x: p.x, y: p.y, text: `${i + 1}`, vis: true, isTop: false, color: '#1d4ed8', offset: 11 })),
+          ...hpTopP.map((p, i) => ({ x: p.x, y: p.y, text: isApex ? 'o' : String.fromCharCode(97 + i), vis: true, isTop: true, color: '#0f766e', offset: 11 }))
+        ];
+        drawGroupedLabels(ctx, hpItems, hpCx, hpCy, 8.5);
+
+        const objAll = [...objBotP, ...objTopP];
+        const objCx = objAll.reduce((s, p) => s + p.x, 0) / objAll.length;
+        const objCy = objAll.reduce((s, p) => s + p.y, 0) / objAll.length;
+
+        const draw3DPill = (pt, text, bg, fg) => {
+          const dx = pt.x - objCx, dy = pt.y - objCy;
+          const d = Math.hypot(dx, dy) || 1;
+          const lx = pt.x + (dx / d) * 13;
+          const ly = pt.y + (dy / d) * 13;
+          ctx.save();
+          ctx.font = '700 9px "JetBrains Mono", monospace';
+          const tw = ctx.measureText(text).width + 6;
+          ctx.fillStyle = bg;
+          roundRectPath(ctx, lx - tw / 2, ly - 6.5, tw, 13, 4);
+          ctx.fill();
+          ctx.fillStyle = fg;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(text, lx, ly);
+          ctx.restore();
+        };
+
+        for (let i = 0; i < n; i += (isCurved ? 2 : 1)) {
+          if (!isOpaque || vis3.botVertVis[i]) {
+            draw3DPill(objBotP[i], String(i + 1), '#1d4ed8', '#ffffff');
+          }
+        }
+        for (let i = 0; i < top3.length; i += (isCurved && !isApex ? 2 : 1)) {
+          if (!isOpaque || vis3.topVertVis[i]) {
+            draw3DPill(objTopP[i], isApex ? 'O' : String.fromCharCode(65 + i), isApex ? '#dc2626' : '#0f766e', '#ffffff');
+          }
+        }
+      }
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 7. UI SYNC, CONTROLS, MANUAL ENTRY, HAPTICS & INTERACTIVE HANDLERS
+    // =========================================================================
+    function triggerHaptic(kind = 'tick', chipId = null) {
+      if (chipId) {
+        const el = document.getElementById(chipId);
+        if (el) {
+          el.classList.remove('vibe-pulse');
+          void el.offsetWidth;
+          el.classList.add('vibe-pulse');
+        }
+      }
+      if (!state.hapticsEnabled) return;
+
+      const now = performance.now();
+      const minGap = kind === 'tick' ? 24 : 14;
+      if (now - state.lastVibeTime < minGap) return;
+      state.lastVibeTime = now;
+
+      try {
+        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+          if (kind === 'confirm') navigator.vibrate([16, 24, 20]);
+          else if (kind === 'tap') navigator.vibrate(16);
+          else navigator.vibrate(10);
+        }
+      } catch (err) {
+        // Safely ignore when vibration is unsupported or blocked
+      }
+    }
+
+    function toggleHaptics() {
+      state.hapticsEnabled = !state.hapticsEnabled;
+      syncUI();
+      if (state.hapticsEnabled) {
+        triggerHaptic('confirm', 'btnHaptics');
+        showToast('Haptic vibration ON');
+      } else {
+        showToast('Haptic vibration OFF');
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
+    }
+
+    function drawNow() {
+      if (state.viewMode !== '3d') render2D();
+      if (state.viewMode !== '2d') render3D();
+    }
+
+    function syncUI() {
+      const solidNames = { prism: 'Prism', pyramid: 'Pyramid', cylinder: 'Cylinder', cone: 'Cone' };
+      const baseNames = { 3: 'Triangular', 4: 'Square', 5: 'Pentagonal', 6: 'Hexagonal' };
+      const isCurved = state.solidType === 'cylinder' || state.solidType === 'cone';
+      const titleName = isCurved ? solidNames[state.solidType] : `${baseNames[state.baseSides]} ${solidNames[state.solidType]}`;
+
+      const subEl = document.getElementById('problemSubtitle');
+      if (subEl) {
+        subEl.textContent = `${titleName} (${state.baseMm}×${state.heightMm}mm) • On ${state.restingElement === 'edge' ? 'Edge' : 'Corner'} on ${state.restingPlane} • θ=${state.hpAngleDeg}° • φ=${state.vpAngleDeg}°`;
+      }
+
+      const dockSum = document.getElementById('dockSummaryText');
+      if (dockSum) {
+        dockSum.textContent = `${titleName} • ${state.restingPlane} • θ=${state.hpAngleDeg}° φ=${state.vpAngleDeg}°`;
+      }
+
+      document.getElementById('selSolid').value = state.solidType;
+      const selBase = document.getElementById('selBase');
+      selBase.value = String(state.baseSides);
+      selBase.disabled = isCurved;
+      selBase.style.opacity = isCurved ? '0.45' : '1';
+
+      document.getElementById('btnPlaneHP').classList.toggle('active', state.restingPlane === 'HP');
+      document.getElementById('btnPlaneVP').classList.toggle('active', state.restingPlane === 'VP');
+      document.getElementById('btnElEdge').classList.toggle('active-teal', state.restingElement === 'edge');
+      document.getElementById('btnElCorner').classList.toggle('active-teal', state.restingElement === 'corner');
+
+      document.getElementById('rngHP').value = state.hpAngleDeg;
+      document.getElementById('numHP').value = state.hpAngleDeg;
+      document.getElementById('rngVP').value = state.vpAngleDeg;
+      document.getElementById('numVP').value = state.vpAngleDeg;
+
+      document.getElementById('lblHPDrawer').textContent = `${state.hpAngleDeg}°`;
+      document.getElementById('lblVPDrawer').textContent = `${state.vpAngleDeg}°`;
+      document.getElementById('rngHPDrawer').value = state.hpAngleDeg;
+      document.getElementById('numHPDrawer').value = state.hpAngleDeg;
+      document.getElementById('rngVPDrawer').value = state.vpAngleDeg;
+      document.getElementById('numVPDrawer').value = state.vpAngleDeg;
+
+      document.getElementById('lblBaseMm').textContent = `${state.baseMm} mm`;
+      document.getElementById('lblHeightMm').textContent = `${state.heightMm} mm`;
+      document.getElementById('lblOpacity3D').textContent = state.opacity3D >= 99 ? '100% (Solid)' : `${state.opacity3D}% (X-Ray)`;
+      document.getElementById('rngBaseMm').value = Math.max(15, Math.min(70, state.baseMm));
+      document.getElementById('numBaseDrawer').value = state.baseMm;
+      document.getElementById('rngHeightMm').value = Math.max(25, Math.min(110, state.heightMm));
+      document.getElementById('numHeightDrawer').value = state.heightMm;
+      document.getElementById('rngOpacity3D').value = state.opacity3D;
+      document.getElementById('numOpacityDrawer').value = state.opacity3D;
+      document.getElementById('rngSpeed').value = Math.max(0.5, Math.min(2.5, state.speed));
+      document.getElementById('numSpeedDrawer').value = state.speed;
+      const spdShort = `${state.speed.toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1')}×`;
+      document.getElementById('lblSpeed').textContent = spdShort;
+
+      document.getElementById('dockBaseMm').value = Math.max(15, Math.min(70, state.baseMm));
+      document.getElementById('dockHeightMm').value = Math.max(25, Math.min(110, state.heightMm));
+      document.getElementById('dockOpacity3D').value = state.opacity3D;
+      document.getElementById('dockSpeed').value = Math.max(0.5, Math.min(2.5, state.speed));
+      document.getElementById('dockNumBase').value = state.baseMm;
+      document.getElementById('dockNumHeight').value = state.heightMm;
+      document.getElementById('dockNumOpacity').value = state.opacity3D;
+      document.getElementById('dockNumSpeed').value = state.speed;
+
+      const btnH = document.getElementById('btnHaptics');
+      btnH.classList.toggle('off', !state.hapticsEnabled);
+      btnH.textContent = state.hapticsEnabled ? '📳' : '🔇';
+
+      document.getElementById('btnOp100').classList.toggle('active', state.opacity3D >= 99);
+      document.getElementById('btnOp65').classList.toggle('active', state.opacity3D < 99);
+      document.getElementById('btnNames3D').classList.toggle('active', state.showNames3D);
+      document.getElementById('btnRayAnim').classList.toggle('active', state.animateRays);
+      document.getElementById('status3DText').textContent = state.opacity3D >= 99 ? 'Opacity: 100% Solid (No Hidden Lines)' : `Opacity: ${state.opacity3D}% Translucent`;
+
+      const maxSt = getActiveStagesCount();
+      if (state.stage > maxSt) {
+        state.stage = maxSt;
+        state.stageProgress = 1;
+      }
+
+      const pillsEl = document.getElementById('stagePills');
+      pillsEl.innerHTML = '';
+      for (let s = 1; s <= maxSt; s++) {
+        const b = document.createElement('button');
+        b.className = 'st-pill' + (s === state.stage ? ' active' : s < state.stage ? ' done' : '');
+        b.textContent = STAGE_NAMES[s - 1];
+        b.onclick = () => jumpToStage(s);
+        pillsEl.appendChild(b);
+      }
+
+      const btnPlay = document.getElementById('btnPlay');
+      btnPlay.textContent = state.isPlaying ? '⏸ Pause' : (state.stage >= maxSt && state.stageProgress >= 1 ? '↺ Replay' : '▶ Play');
+
+      const captions = [
+        'Stage 1: Reference line XY with V.P. & H.P.',
+        'Stage 2: Initial true shape on resting plane',
+        'Stage 3: Stage 1 projectors & elevation/plan',
+        'Stage 4: Solid inclined at first angle',
+        'Stage 5: Stage 1→2 rays & foreshortened view',
+        'Stage 6: Apparent view rotated at 2nd angle',
+        'Stage 7: Stage 2→3 orthogonal violet rays',
+        'Stage 8: Complete 3-stage orthographic sheet'
+      ];
+      document.getElementById('stageCaption').textContent = captions[state.stage - 1] || '';
+      document.getElementById('zoom2DPct').textContent = `${Math.round(state.zoom2D * 100)}%`;
+    }
+
+    function handleManualKey(e) {
+      if (e.key === 'Enter') {
+        e.target.blur();
+      }
+    }
+
+    function setSolidType(val) {
+      if (state.solidType === val) return;
+      state.solidType = val;
+      triggerHaptic('tap', 'chipSolid');
+      syncUI();
+      drawNow();
+    }
+
+    function setBaseSides(val) {
+      const next = parseInt(val, 10);
+      if (state.baseSides === next) return;
+      state.baseSides = next;
+      triggerHaptic('tap', 'chipSolid');
+      syncUI();
+      drawNow();
+    }
+
+    function setRestingPlane(plane) {
+      state.restingPlane = plane;
+      state.stage = getActiveStagesCount();
+      state.stageProgress = 1;
+      triggerHaptic('tap', 'chipRest');
+      syncUI();
+      drawNow();
+    }
+
+    function setRestingElement(el) {
+      state.restingElement = el;
+      triggerHaptic('tap', 'chipRest');
+      syncUI();
+      drawNow();
+    }
+
+    function setAngle(axis, val) {
+      const raw = parseFloat(val);
+      if (Number.isNaN(raw)) {
+        syncUI();
+        return;
+      }
+      const parsed = Math.max(0, Math.min(85, Math.round(raw)));
+      const prevVal = axis === 'hp' ? state.hpAngleDeg : state.vpAngleDeg;
+      const prevMax = getActiveStagesCount();
+
+      if (axis === 'hp') state.hpAngleDeg = parsed;
+      else state.vpAngleDeg = parsed;
+
+      if (parsed !== prevVal) {
+        const isLandmark = parsed === 0 || parsed === 30 || parsed === 45 || parsed === 60 || parsed === 85;
+        triggerHaptic(isLandmark ? 'tap' : 'tick', axis === 'hp' ? 'chipHP' : 'chipVP');
+      }
+
+      const newMax = getActiveStagesCount();
+      if (newMax > prevMax && state.stage === prevMax && state.stageProgress >= 0.99) {
+        state.stage = newMax;
+        state.stageProgress = 1;
+      }
+
+      syncUI();
+      drawNow();
+    }
+
+    function stepAngle(axis, delta) {
+      const cur = axis === 'hp' ? state.hpAngleDeg : state.vpAngleDeg;
+      setAngle(axis, cur + delta);
+    }
+
+    function setDimension(kind, val) {
+      const parsed = Math.round(parseFloat(val));
+      if (Number.isNaN(parsed)) {
+        syncUI();
+        return;
+      }
+      if (kind === 'base') {
+        const clamped = Math.max(10, Math.min(80, parsed));
+        if (state.baseMm === clamped) { syncUI(); return; }
+        state.baseMm = clamped;
+        triggerHaptic('tick', 'chipBaseMm');
+      } else {
+        const clamped = Math.max(20, Math.min(120, parsed));
+        if (state.heightMm === clamped) { syncUI(); return; }
+        state.heightMm = clamped;
+        triggerHaptic('tick', 'chipHeightMm');
+      }
+      syncUI();
+      drawNow();
+    }
+
+    function setOpacity3D(val) {
+      const parsed = Math.round(parseFloat(val));
+      if (Number.isNaN(parsed)) { syncUI(); return; }
+      const clamped = Math.max(10, Math.min(100, parsed));
+      if (state.opacity3D === clamped) { syncUI(); return; }
+      state.opacity3D = clamped;
+      triggerHaptic(clamped >= 99 ? 'confirm' : 'tick', 'chipOpacity');
+      syncUI();
+      drawNow();
+    }
+
+    function setSpeed(val) {
+      const parsed = parseFloat(val);
+      if (Number.isNaN(parsed)) { syncUI(); return; }
+      const clamped = Math.max(0.25, Math.min(4.0, Math.round(parsed * 100) / 100));
+      if (state.speed === clamped) { syncUI(); return; }
+      state.speed = clamped;
+      triggerHaptic('tick', 'chipSpeed');
+      syncUI();
+    }
+
+    function applyPreset(hp, vp) {
+      state.hpAngleDeg = hp;
+      state.vpAngleDeg = vp;
+      state.stage = getActiveStagesCount();
+      state.stageProgress = 1;
+      triggerHaptic('confirm', 'chipPresets');
+      syncUI();
+      drawNow();
+      closeSetupDrawer();
+    }
+
+    function setViewMode(mode) {
+      state.viewMode = mode;
+      triggerHaptic('tap');
+      const ws = document.getElementById('workspace');
+      ws.classList.remove('mode-2d', 'mode-3d');
+      if (mode === '2d') ws.classList.add('mode-2d');
+      if (mode === '3d') ws.classList.add('mode-3d');
+
+      document.getElementById('tabBoth').classList.toggle('active', mode === 'both');
+      document.getElementById('tab2D').classList.toggle('active', mode === '2d');
+      document.getElementById('tab3D').classList.toggle('active', mode === '3d');
+      requestAnimationFrame(() => { resizeAllCanvases(); drawNow(); updateScrollRail(); });
+    }
+
+    function toggleBottomDock(show) {
+      state.dockVisible = show;
+      document.getElementById('bottomDock').classList.toggle('hidden', !show);
+      document.getElementById('dockRestorePill').classList.toggle('visible', !show);
+    }
+
+    function openSetupDrawer() {
+      document.getElementById('setupDrawer').classList.add('open');
+      document.getElementById('drawerBackdrop').classList.add('open');
+    }
+
+    function closeSetupDrawer() {
+      document.getElementById('setupDrawer').classList.remove('open');
+      document.getElementById('drawerBackdrop').classList.remove('open');
+    }
+
+    function toggle3DNames() {
+      state.showNames3D = !state.showNames3D;
+      triggerHaptic('tap');
+      syncUI();
+      drawNow();
+    }
+
+    function toggleRayAnim() {
+      state.animateRays = !state.animateRays;
+      if (state.animateRays) state.lastAnimNow = performance.now();
+      triggerHaptic('tap');
+      syncUI();
+      drawNow();
+      showToast(state.animateRays ? 'Animated construction rays ON' : 'Animated construction rays OFF');
+    }
+
+    function set3DCamera(preset) {
+      if (preset === 'iso') { state.yaw3D = -0.68; state.pitch3D = 0.44; state.zoom3D = 1.0; }
+      else if (preset === 'front') { state.yaw3D = 0; state.pitch3D = 0.04; state.zoom3D = 1.08; }
+      else if (preset === 'top') { state.yaw3D = 0; state.pitch3D = 1.50; state.zoom3D = 1.08; }
+      triggerHaptic('tap');
+      drawNow();
+    }
+
+    function zoom2D(delta) {
+      state.zoom2D = Math.max(0.55, Math.min(3.0, Math.round((state.zoom2D + delta) * 100) / 100));
+      syncUI();
+      drawNow();
+    }
+
+    function reset2DView() {
+      state.zoom2D = 1;
+      state.pan2DX = 0;
+      state.pan2DY = 0;
+      syncUI();
+      drawNow();
+    }
+
+    function zoom3D(delta) {
+      state.zoom3D = Math.max(0.55, Math.min(2.4, Math.round((state.zoom3D + delta) * 100) / 100));
+      drawNow();
+    }
+
+    function togglePlay() {
+      const maxSt = getActiveStagesCount();
+      if (state.isPlaying) {
+        state.isPlaying = false;
+      } else {
+        if (state.stage >= maxSt && state.stageProgress >= 1) {
+          state.stage = 1;
+          state.stageProgress = 0;
+        }
+        state.isPlaying = true;
+        state.lastFrameTime = performance.now();
+      }
+      triggerHaptic('tap');
+      syncUI();
+    }
+
+    function stepStage(dir) {
+      const maxSt = getActiveStagesCount();
+      state.isPlaying = false;
+      state.stage = Math.max(1, Math.min(maxSt, state.stage + dir));
+      state.stageProgress = 1;
+      triggerHaptic('tap');
+      syncUI();
+      drawNow();
+    }
+
+    function jumpToStage(s) {
+      state.stage = s;
+      state.stageProgress = 0;
+      state.isPlaying = true;
+      state.lastFrameTime = performance.now();
+      triggerHaptic('tap');
+      syncUI();
+    }
+
+    function resetPlayback() {
+      state.stage = 1;
+      state.stageProgress = 0;
+      state.isPlaying = true;
+      state.lastFrameTime = performance.now();
+      triggerHaptic('tap');
+      syncUI();
+    }
+
+    // =========================================================================
+    // 8. HIGH-RES PNG EXPORT & SAVE MODAL
+    // =========================================================================
+    function buildExportCanvas(mode) {
+      const pad = 28;
+      const headH = 56;
+      const dpr = 2;
+      let cw = 1280, ch = 720;
+      if (mode === 'both') { cw = 1520; ch = 720; }
+      else if (mode === '3d') { cw = 900; ch = 760; }
+
+      const out = document.createElement('canvas');
+      out.width = cw * dpr;
+      out.height = ch * dpr;
+      const octx = out.getContext('2d');
+
+      octx.save();
+      octx.scale(dpr, dpr);
+      octx.fillStyle = '#ffffff';
+      octx.fillRect(0, 0, cw, ch);
+
+      octx.strokeStyle = 'rgba(37, 99, 235, 0.06)';
+      octx.lineWidth = 1;
+      for (let gx = 0; gx < cw; gx += 20) {
+        octx.beginPath(); octx.moveTo(gx, headH); octx.lineTo(gx, ch); octx.stroke();
+      }
+      for (let gy = headH; gy < ch; gy += 20) {
+        octx.beginPath(); octx.moveTo(0, gy); octx.lineTo(cw, gy); octx.stroke();
+      }
+
+      octx.fillStyle = '#0f172a';
+      octx.fillRect(0, 0, cw, headH);
+      octx.fillStyle = '#ffffff';
+      octx.font = '700 17px "Inter", system-ui, sans-serif';
+      octx.fillText('PROJECTION OF SOLIDS IN THE FIRST QUADRANT', pad, 24);
+      octx.fillStyle = '#38bdf8';
+      octx.font = '600 12px "JetBrains Mono", monospace';
+      octx.fillText(document.getElementById('problemSubtitle').textContent, pad, 43);
+      octx.restore();
+
+      const bodyY = headH + 10;
+      const bodyH = ch - bodyY - 12;
+
+      if (mode === '2d') {
+        const tmp = document.createElement('canvas');
+        tmp.width = (cw - pad * 2) * dpr;
+        tmp.height = bodyH * dpr;
+        render2D(tmp.getContext('2d'), cw - pad * 2, bodyH, dpr);
+        octx.drawImage(tmp, pad * dpr, bodyY * dpr);
+      } else if (mode === '3d') {
+        const tmp = document.createElement('canvas');
+        tmp.width = (cw - pad * 2) * dpr;
+        tmp.height = bodyH * dpr;
+        render3D(tmp.getContext('2d'), cw - pad * 2, bodyH, dpr);
+        octx.drawImage(tmp, pad * dpr, bodyY * dpr);
+      } else {
+        const w2 = Math.floor((cw - pad * 3) * 0.62);
+        const w3 = cw - pad * 3 - w2;
+        const c2 = document.createElement('canvas');
+        c2.width = w2 * dpr; c2.height = bodyH * dpr;
+        render2D(c2.getContext('2d'), w2, bodyH, dpr);
+        octx.drawImage(c2, pad * dpr, bodyY * dpr);
+
+        const c3 = document.createElement('canvas');
+        c3.width = w3 * dpr; c3.height = bodyH * dpr;
+        render3D(c3.getContext('2d'), w3, bodyH, dpr);
+        octx.drawImage(c3, (pad * 2 + w2) * dpr, bodyY * dpr);
+
+        octx.save();
+        octx.scale(dpr, dpr);
+        octx.strokeStyle = '#cbd5e1';
+        octx.lineWidth = 1.5;
+        octx.beginPath();
+        octx.moveTo(pad * 1.5 + w2, bodyY);
+        octx.lineTo(pad * 1.5 + w2, ch - 12);
+        octx.stroke();
+        octx.restore();
+      }
+      return out;
+    }
+
+    function refreshPngPreview() {
+      const expCanvas = buildExportCanvas(state.pngMode);
+      if (state.pngBlobUrl) URL.revokeObjectURL(state.pngBlobUrl);
+      expCanvas.toBlob((blob) => {
+        if (!blob) return;
+        state.pngBlob = blob;
+        state.pngBlobUrl = URL.createObjectURL(blob);
+        document.getElementById('pngPreviewImg').src = state.pngBlobUrl;
+      }, 'image/png');
+    }
+
+    function openPngModal() {
+      document.getElementById('pngModal').classList.add('open');
+      const shareBtn = document.getElementById('btnSharePng');
+      if (shareBtn) shareBtn.style.display = (navigator.share && navigator.canShare) ? 'inline-block' : 'none';
+      setPngMode(state.pngMode);
+    }
+
+    function closePngModal() {
+      document.getElementById('pngModal').classList.remove('open');
+    }
+
+    function setPngMode(mode) {
+      state.pngMode = mode;
+      ['both', '2d', '3d'].forEach(m => {
+        const btn = document.getElementById(m === 'both' ? 'expBoth' : m === '2d' ? 'exp2D' : 'exp3D');
+        if (!btn) return;
+        const active = m === mode;
+        btn.classList.toggle('active', active);
+        btn.style.color = active ? '#ffffff' : '#0f172a';
+      });
+      refreshPngPreview();
+    }
+
+    function getPngFilename() {
+      return `projection_of_solids_${state.solidType}_${state.restingPlane}_hp${state.hpAngleDeg}_vp${state.vpAngleDeg}.png`;
+    }
+
+    function downloadPngFile() {
+      try {
+        if (!state.pngBlobUrl) refreshPngPreview();
+        const a = document.createElement('a');
+        a.href = state.pngBlobUrl;
+        a.download = getPngFilename();
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showToast('PNG sheet saved');
+      } catch (e) {
+        showToast('Use Open Tab or right-click image to save');
+      }
+    }
+
+    function openPngInNewTab() {
+      if (state.pngBlobUrl) window.open(state.pngBlobUrl, '_blank', 'noopener');
+    }
+
+    async function copyPngToClipboard() {
+      try {
+        if (navigator.clipboard && window.ClipboardItem && state.pngBlob) {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': state.pngBlob })]);
+          showToast('Image copied to clipboard');
+          return;
+        }
+        showToast('Right-click preview image to copy');
+      } catch (e) {
+        showToast('Right-click preview image to copy');
+      }
+    }
+
+    async function sharePngFile() {
+      try {
+        if (!state.pngBlob) return;
+        const file = new File([state.pngBlob], getPngFilename(), { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: 'Projection of Solids' });
+        } else {
+          downloadPngFile();
+        }
+      } catch (e) {
+        // User canceled share dialog
+      }
+    }
+
+    // =========================================================================
+    // 9. CANVAS INTERACTIONS + RIGHT-SIDE SCROLL RAIL + RESIZE
+    // =========================================================================
+    function bindCanvasEvents() {
+      const box2 = document.getElementById('stage2D');
+      let drag2 = false, sx2 = 0, sy2 = 0, px0 = 0, py0 = 0;
+      let pinch2 = false, pinchDist2 = 0, pinchZoom2 = 1;
+
+      box2.addEventListener('mousedown', (e) => {
+        if (e.target.closest('.zoom-bar')) return;
+        drag2 = true; sx2 = e.clientX; sy2 = e.clientY; px0 = state.pan2DX; py0 = state.pan2DY;
+        box2.classList.add('grabbing');
+      });
+      box2.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        zoom2D(e.deltaY < 0 ? 0.14 : -0.14);
+      }, { passive: false });
+      box2.addEventListener('dblclick', () => reset2DView());
+
+      box2.addEventListener('touchstart', (e) => {
+        if (e.target.closest('.zoom-bar')) return;
+        if (e.touches.length === 1) {
+          pinch2 = false; drag2 = true;
+          sx2 = e.touches[0].clientX; sy2 = e.touches[0].clientY;
+          px0 = state.pan2DX; py0 = state.pan2DY;
+        } else if (e.touches.length === 2) {
+          drag2 = false; pinch2 = true;
+          pinchDist2 = Math.hypot(e.touches[1].clientX - e.touches[0].clientX, e.touches[1].clientY - e.touches[0].clientY);
+          pinchZoom2 = state.zoom2D;
+        }
+      }, { passive: true });
+      box2.addEventListener('touchmove', (e) => {
+        if (drag2 && e.touches.length === 1) {
+          e.preventDefault();
+          state.pan2DX = px0 + (e.touches[0].clientX - sx2);
+          state.pan2DY = py0 + (e.touches[0].clientY - sy2);
+          drawNow();
+        } else if (pinch2 && e.touches.length === 2 && pinchDist2 > 10) {
+          e.preventDefault();
+          const curDist = Math.hypot(e.touches[1].clientX - e.touches[0].clientX, e.touches[1].clientY - e.touches[0].clientY);
+          state.zoom2D = Math.max(0.55, Math.min(3.0, Math.round(pinchZoom2 * (curDist / pinchDist2) * 100) / 100));
+          document.getElementById('zoom2DPct').textContent = `${Math.round(state.zoom2D * 100)}%`;
+          drawNow();
+        }
+      }, { passive: false });
+
+      const box3 = document.getElementById('stage3D');
+      let drag3 = false, sx3 = 0, sy3 = 0, yaw0 = 0, pitch0 = 0;
+      let pinch3 = false, pinchDist3 = 0, pinchZoom3 = 1;
+
+      box3.addEventListener('mousedown', (e) => {
+        if (e.target.closest('.zoom-bar')) return;
+        drag3 = true; sx3 = e.clientX; sy3 = e.clientY; yaw0 = state.yaw3D; pitch0 = state.pitch3D;
+        box3.classList.add('grabbing');
+      });
+      box3.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        zoom3D(e.deltaY < 0 ? 0.12 : -0.12);
+      }, { passive: false });
+
+      box3.addEventListener('touchstart', (e) => {
+        if (e.target.closest('.zoom-bar')) return;
+        if (e.touches.length === 1) {
+          pinch3 = false; drag3 = true;
+          sx3 = e.touches[0].clientX; sy3 = e.touches[0].clientY;
+          yaw0 = state.yaw3D; pitch0 = state.pitch3D;
+        } else if (e.touches.length === 2) {
+          drag3 = false; pinch3 = true;
+          pinchDist3 = Math.hypot(e.touches[1].clientX - e.touches[0].clientX, e.touches[1].clientY - e.touches[0].clientY);
+          pinchZoom3 = state.zoom3D;
+        }
+      }, { passive: true });
+      box3.addEventListener('touchmove', (e) => {
+        if (drag3 && e.touches.length === 1) {
+          e.preventDefault();
+          state.yaw3D = yaw0 - (e.touches[0].clientX - sx3) * 0.008;
+          state.pitch3D = Math.max(-0.25, Math.min(1.52, pitch0 + (e.touches[0].clientY - sy3) * 0.008));
+          drawNow();
+        } else if (pinch3 && e.touches.length === 2 && pinchDist3 > 10) {
+          e.preventDefault();
+          const curDist = Math.hypot(e.touches[1].clientX - e.touches[0].clientX, e.touches[1].clientY - e.touches[0].clientY);
+          state.zoom3D = Math.max(0.55, Math.min(2.4, Math.round(pinchZoom3 * (curDist / pinchDist3) * 100) / 100));
+          drawNow();
+        }
+      }, { passive: false });
+
+      window.addEventListener('mousemove', (e) => {
+        if (drag2) {
+          state.pan2DX = px0 + (e.clientX - sx2);
+          state.pan2DY = py0 + (e.clientY - sy2);
+          drawNow();
+        }
+        if (drag3) {
+          state.yaw3D = yaw0 - (e.clientX - sx3) * 0.008;
+          state.pitch3D = Math.max(-0.25, Math.min(1.52, pitch0 + (e.clientY - sy3) * 0.008));
+          drawNow();
+        }
+      });
+
+      window.addEventListener('mouseup', () => {
+        drag2 = false; drag3 = false;
+        box2.classList.remove('grabbing');
+        box3.classList.remove('grabbing');
+      });
+      window.addEventListener('touchend', () => {
+        drag2 = false; drag3 = false;
+        pinch2 = false; pinch3 = false;
+      });
+    }
+
+    function getPageScrollMetrics() {
+      const docEl = document.documentElement;
+      const scrollHeight = Math.max(docEl.scrollHeight, document.body.scrollHeight);
+      const maxScroll = Math.max(0, scrollHeight - window.innerHeight);
+      const scrollTop = window.scrollY || docEl.scrollTop || document.body.scrollTop || 0;
+      return { scrollHeight, maxScroll, scrollTop };
+    }
+
+    function updateScrollRail() {
+      const track = document.getElementById('scrollTrack');
+      const thumb = document.getElementById('scrollThumb');
+      const pctEl = document.getElementById('scrollPctLabel');
+      if (!track || !thumb) return;
+
+      const { scrollHeight, maxScroll, scrollTop } = getPageScrollMetrics();
+      const trackH = track.clientHeight || 120;
+
+      if (maxScroll <= 2) {
+        thumb.style.height = `${trackH}px`;
+        thumb.style.top = '0px';
+        thumb.classList.add('idle');
+        track.setAttribute('aria-valuenow', '0');
+        if (pctEl) pctEl.textContent = 'FIT';
+        return;
+      }
+
+      thumb.classList.remove('idle');
+      const viewRatio = window.innerHeight / Math.max(window.innerHeight, scrollHeight);
+      const thumbH = Math.max(38, Math.min(trackH - 12, Math.round(trackH * viewRatio)));
+      const ratio = Math.max(0, Math.min(1, scrollTop / maxScroll));
+      const topPx = Math.round(ratio * (trackH - thumbH));
+
+      thumb.style.height = `${thumbH}px`;
+      thumb.style.top = `${topPx}px`;
+      const pct = Math.round(ratio * 100);
+      track.setAttribute('aria-valuenow', String(pct));
+      if (pctEl) pctEl.textContent = `${pct}%`;
+    }
+
+    function scrollPageStep(dir) {
+      triggerHaptic('tick');
+      const stepPx = Math.max(200, Math.round(window.innerHeight * 0.45));
+      window.scrollBy({ top: dir * stepPx, behavior: 'smooth' });
+    }
+
+    function scrollToPane(pane) {
+      triggerHaptic('tap');
+      if (pane === '2d' && state.viewMode === '3d') setViewMode('both');
+      if (pane === '3d' && state.viewMode === '2d') setViewMode('both');
+      requestAnimationFrame(() => {
+        const el = document.getElementById(pane === '2d' ? 'pane2D' : 'pane3D');
+        if (el) {
+          const top = el.getBoundingClientRect().top + window.scrollY - 8;
+          window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+        }
+      });
+    }
+
+    function bindScrollRail() {
+      const rail = document.getElementById('pageScrollRail');
+      const track = document.getElementById('scrollTrack');
+      const thumb = document.getElementById('scrollThumb');
+      if (!rail || !track || !thumb) return;
+
+      let draggingRail = false;
+
+      const applyClientY = (clientY) => {
+        const { maxScroll } = getPageScrollMetrics();
+        if (maxScroll <= 2) return;
+        const rect = track.getBoundingClientRect();
+        const thumbH = thumb.offsetHeight || 40;
+        const usableH = Math.max(1, rect.height - thumbH);
+        const relY = clientY - rect.top - thumbH / 2;
+        const ratio = Math.max(0, Math.min(1, relY / usableH));
+        window.scrollTo({ top: ratio * maxScroll, behavior: 'auto' });
+      };
+
+      track.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        draggingRail = true;
+        thumb.classList.add('dragging');
+        applyClientY(e.clientY);
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!draggingRail) return;
+        applyClientY(e.clientY);
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (!draggingRail) return;
+        draggingRail = false;
+        thumb.classList.remove('dragging');
+      });
+
+      track.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        e.preventDefault();
+        draggingRail = true;
+        thumb.classList.add('dragging');
+        applyClientY(e.touches[0].clientY);
+      }, { passive: false });
+
+      track.addEventListener('touchmove', (e) => {
+        if (!draggingRail || e.touches.length !== 1) return;
+        e.preventDefault();
+        applyClientY(e.touches[0].clientY);
+      }, { passive: false });
+
+      track.addEventListener('touchend', () => {
+        draggingRail = false;
+        thumb.classList.remove('dragging');
+      });
+
+      rail.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        window.scrollBy({ top: e.deltaY, behavior: 'auto' });
+      }, { passive: false });
+
+      track.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); scrollPageStep(1); }
+        else if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); scrollPageStep(-1); }
+      });
+
+      window.addEventListener('scroll', updateScrollRail, { passive: true });
+      updateScrollRail();
+    }
+
+    function resizeAllCanvases() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      const pairs = [
+        { c: canvas2D, b: document.getElementById('stage2D') },
+        { c: canvas3D, b: document.getElementById('stage3D') }
+      ];
+      pairs.forEach(({ c, b }) => {
+        if (!b) return;
+        const rect = b.getBoundingClientRect();
+        const cssW = Math.max(260, Math.floor(rect.width || b.clientWidth || 600));
+        const cssH = Math.max(260, Math.floor(rect.height || b.clientHeight || 380));
+        const targetW = Math.floor(cssW * dpr);
+        const targetH = Math.floor(cssH * dpr);
+        if (c.width !== targetW || c.height !== targetH) {
+          c.width = targetW;
+          c.height = targetH;
+        }
+      });
+    }
+
+    // =========================================================================
+    // 10. ANIMATION LOOP & SAFE STARTUP BOOT
+    // =========================================================================
+    function animate(now) {
+      if (!state.lastAnimNow) state.lastAnimNow = now;
+      const rawDt = Math.min(60, Math.max(0, now - state.lastAnimNow));
+      state.lastAnimNow = now;
+
+      let needsDraw = false;
+
+      if (state.animateRays) {
+        state.rayTime += (rawDt / 1000) * Math.max(0.5, state.speed);
+        needsDraw = true;
+      }
+
+      if (state.isPlaying) {
+        if (!state.lastFrameTime) state.lastFrameTime = now;
+        const dt = Math.min(80, Math.max(0, now - state.lastFrameTime)) * state.speed;
+        state.lastFrameTime = now;
+
+        const maxSt = getActiveStagesCount();
+        state.stageProgress += dt / 1550;
+        if (state.stageProgress >= 1) {
+          state.stageProgress = 1;
+          if (state.stage < maxSt) {
+            state.stage++;
+            state.stageProgress = 0;
+          } else {
+            state.isPlaying = false;
+          }
+          syncUI();
+        }
+        needsDraw = true;
+      }
+
+      if (needsDraw) drawNow();
+      requestAnimationFrame(animate);
+    }
+
+    let appBooted = false;
+    function bootApp() {
+      if (appBooted) return;
+      appBooted = true;
+
+      bindCanvasEvents();
+      bindScrollRail();
+      syncUI();
+      resizeAllCanvases();
+      drawNow();
+      updateScrollRail();
+
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => { resizeAllCanvases(); drawNow(); updateScrollRail(); });
+        ro.observe(document.getElementById('stage2D'));
+        ro.observe(document.getElementById('stage3D'));
+        ro.observe(document.body);
+      }
+      window.addEventListener('resize', () => { resizeAllCanvases(); drawNow(); updateScrollRail(); });
+
+      state.lastAnimNow = performance.now();
+      requestAnimationFrame(animate);
+    }
+
+    window.onload = bootApp;
+    if (document.readyState === 'complete' || document.readyState === 'interactive') {
+      setTimeout(bootApp, 0);
+    }
+  </script>
+</body>
+</html>

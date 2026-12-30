@@ -1,0 +1,6 @@
+{
+  "name": "EngGraph Studio",
+  "description": "A sequential, interactive Engineering Graphics syllabus studio covering straight lines, solids, sections, isometric, and perspective projections in 2D and 3D.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

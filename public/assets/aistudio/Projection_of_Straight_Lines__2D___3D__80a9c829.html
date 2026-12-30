@@ -1,0 +1,2415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Projection of Straight Lines — 2D & 3D Engineering Graphics Visualizer</title>
+<style>
+  :root {
+    --bg-app: #f1f5f9;
+    --bg-panel: #ffffff;
+    --bg-subtle: #f8fafc;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --text-main: #0f172a;
+    --text-muted: #475569;
+    --text-light: #64748b;
+    --vp-blue: #2563eb;
+    --vp-blue-soft: #eff6ff;
+    --hp-green: #059669;
+    --hp-green-soft: #ecfdf5;
+    --line-amber: #ea580c;
+    --line-amber-soft: #fff7ed;
+    --aux-purple: #7c3aed;
+    --radius: 10px;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: var(--font-sans);
+    background: var(--bg-app);
+    color: var(--text-main);
+    font-size: 13px;
+    line-height: 1.38;
+  }
+
+  /* App Shell */
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Top Header */
+  .app-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 14px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    z-index: 30;
+    flex-shrink: 0;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .brand-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #1d4ed8, #059669);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-weight: 800;
+    font-size: 12px;
+    flex-shrink: 0;
+    letter-spacing: -0.5px;
+  }
+
+  .brand-text {
+    min-width: 0;
+  }
+
+  .brand-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .brand-sub {
+    font-size: 11px;
+    color: var(--text-light);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .segmented {
+    display: inline-flex;
+    background: var(--bg-app);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2px;
+  }
+
+  .segmented button {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .segmented button.active {
+    background: var(--bg-panel);
+    color: var(--text-main);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-panel);
+    color: var(--text-main);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .btn:hover {
+    background: var(--bg-subtle);
+    border-color: #94a3b8;
+  }
+
+  .btn:active {
+    transform: translateY(1px);
+  }
+
+  .btn-primary {
+    background: var(--vp-blue);
+    border-color: var(--vp-blue);
+    color: #fff;
+  }
+
+  .btn-primary:hover {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+  }
+
+  .btn-amber-active {
+    background: var(--line-amber-soft);
+    border-color: var(--line-amber);
+    color: #c2410c;
+  }
+
+  .btn-sm {
+    padding: 4px 8px;
+    font-size: 11px;
+    border-radius: 6px;
+  }
+
+  .zoom-pill {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    padding: 3px 7px;
+    border-radius: 6px;
+    min-width: 48px;
+    text-align: center;
+  }
+
+  /* Main Vertical Workspace: Viewports Top + Slim Bottom Dock */
+  .workspace {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Viewports Area */
+  .viewports {
+    flex: 1;
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    gap: 8px;
+    padding: 8px;
+    background: var(--bg-app);
+  }
+
+  .viewport-card {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .viewport-card.hidden {
+    display: none;
+  }
+
+  .viewport-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-subtle);
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+
+  .viewport-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .viewport-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+
+  .canvas-wrap {
+    flex: 1;
+    position: relative;
+    min-height: 120px;
+    width: 100%;
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+  }
+
+  canvas:active {
+    cursor: grabbing;
+  }
+
+  /* Stepper bar inside 2D viewport */
+  .stepper-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 10px;
+    border-top: 1px solid var(--border);
+    background: var(--bg-subtle);
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+
+  .stepper-controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .step-pill {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--vp-blue);
+    background: var(--vp-blue-soft);
+    padding: 3px 7px;
+    border-radius: 6px;
+  }
+
+  .step-caption {
+    flex: 1;
+    font-size: 11px;
+    color: var(--text-muted);
+    min-width: 140px;
+  }
+
+  /* Floating Legend inside Canvases */
+  .canvas-hint {
+    position: absolute;
+    bottom: 8px;
+    left: 10px;
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(4px);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 10.5px;
+    color: var(--text-muted);
+    pointer-events: none;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 600;
+  }
+
+  /* =====================================================================
+     COMPACT TABBED BOTTOM CONTROL DOCK (Minimal Vertical Footprint)
+     ===================================================================== */
+  .bottom-dock {
+    background: var(--bg-panel);
+    border-top: 1px solid var(--border-strong);
+    box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.06);
+    flex-shrink: 0;
+    z-index: 25;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .dock-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 10px;
+    background: var(--bg-subtle);
+    border-bottom: 1px solid var(--border);
+    user-select: none;
+    flex-wrap: wrap;
+    min-height: 34px;
+  }
+
+  .dock-bar-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .dock-tabs {
+    display: inline-flex;
+    align-items: center;
+    background: var(--bg-app);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 2px;
+    gap: 2px;
+  }
+
+  .dock-tab {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .dock-tab:hover {
+    color: var(--text-main);
+  }
+
+  .dock-tab.active {
+    background: var(--bg-panel);
+    color: var(--vp-blue);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .quick-preset-select {
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-main);
+    background: var(--bg-panel);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    padding: 3px 6px;
+    cursor: pointer;
+    outline: none;
+    max-width: 175px;
+  }
+
+  .dock-bar-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .dock-quick-stats {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+
+  .stat-chip {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 99px;
+    background: #fff;
+    border: 1px solid var(--border);
+    color: var(--text-main);
+  }
+
+  .stat-chip.blue  { color: var(--vp-blue); border-color: #bfdbfe; background: var(--vp-blue-soft); }
+  .stat-chip.green { color: var(--hp-green); border-color: #a7f3d0; background: var(--hp-green-soft); }
+  .stat-chip.amber { color: #c2410c; border-color: #fed7aa; background: var(--line-amber-soft); }
+
+  .dock-body {
+    padding: 7px 12px;
+    max-height: 115px;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .bottom-dock.collapsed .dock-body {
+    display: none;
+  }
+
+  .bottom-dock.collapsed .dock-bar {
+    border-bottom: none;
+  }
+
+  .dock-pane {
+    display: none;
+  }
+
+  .dock-pane.active {
+    display: block;
+  }
+
+  /* Compact Single-Row Sliders Strip */
+  .sliders-strip {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(110px, 1fr));
+    gap: 10px;
+    align-items: center;
+  }
+
+  .control-row {
+    margin-bottom: 0;
+    min-width: 0;
+  }
+
+  .control-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2px;
+    font-size: 11px;
+    gap: 4px;
+  }
+
+  .control-label {
+    font-weight: 600;
+    color: var(--text-main);
+    white-space: nowrap;
+  }
+
+  .control-value {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--vp-blue);
+    background: var(--vp-blue-soft);
+    padding: 1px 5px;
+    border-radius: 5px;
+    white-space: nowrap;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    height: 4px;
+    border-radius: 99px;
+    background: #e2e8f0;
+    outline: none;
+    accent-color: var(--vp-blue);
+    cursor: pointer;
+  }
+
+  .constraint-badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 10px;
+    font-weight: 700;
+    color: #b45309;
+    background: #fef3c7;
+    border: 1px solid #fcd34d;
+    padding: 1px 6px;
+    border-radius: 99px;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  .constraint-badge.visible {
+    opacity: 1;
+  }
+
+  /* Compact Presets Strip */
+  .presets-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .preset-btn {
+    text-align: center;
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    color: var(--text-main);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .preset-btn:hover {
+    border-color: #94a3b8;
+    background: #fff;
+  }
+
+  .preset-btn.active {
+    background: var(--vp-blue-soft);
+    border-color: var(--vp-blue);
+    color: var(--vp-blue);
+  }
+
+  /* Compact 3D & Display Layers Strip */
+  .layers-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .layer-slider-box {
+    min-width: 155px;
+    flex: 0 1 180px;
+  }
+
+  .unfold-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .toggles-inline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    flex: 1;
+  }
+
+  .toggle-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .toggle-item.highlight {
+    background: var(--line-amber-soft);
+    border-color: #fdba74;
+    color: #9a3412;
+    font-weight: 600;
+  }
+
+  .toggle-item input {
+    accent-color: var(--vp-blue);
+    width: 13px;
+    height: 13px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* Compact Calculated Values Strip */
+  .values-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .readout-card {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3px 8px;
+  }
+
+  .readout-k {
+    font-size: 9.5px;
+    color: var(--text-light);
+    font-weight: 600;
+  }
+
+  .readout-v {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-main);
+    white-space: nowrap;
+  }
+
+  .readout-v.blue { color: var(--vp-blue); }
+  .readout-v.green { color: var(--hp-green); }
+  .readout-v.amber { color: var(--line-amber); }
+
+  .condition-summary {
+    flex: 1;
+    min-width: 180px;
+    font-size: 11px;
+    color: var(--text-muted);
+    background: #f8fafc;
+    border-left: 3px solid var(--vp-blue);
+    padding: 4px 8px;
+    border-radius: 0 6px 6px 0;
+  }
+
+  /* Toast Notification */
+  .toast {
+    position: fixed;
+    top: 56px;
+    right: 16px;
+    background: #0f172a;
+    color: #fff;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    box-shadow: var(--shadow-md);
+    opacity: 0;
+    transform: translateY(-8px);
+    pointer-events: none;
+    transition: all 0.2s ease;
+    z-index: 100;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Responsive Breakpoints */
+  @media (max-width: 960px) {
+    .sliders-strip {
+      grid-template-columns: repeat(3, minmax(95px, 1fr));
+      gap: 7px;
+    }
+    .dock-body {
+      max-height: 135px;
+    }
+  }
+
+  @media (max-width: 820px) {
+    .viewports {
+      flex-direction: column;
+    }
+    .brand-sub {
+      display: none;
+    }
+    .dock-quick-stats {
+      display: none;
+    }
+    .sliders-strip {
+      grid-template-columns: repeat(2, minmax(95px, 1fr));
+    }
+    .dock-body {
+      max-height: 145px;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- Header -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon">EG</div>
+      <div class="brand-text">
+        <div class="brand-title">Projection of Straight Lines</div>
+        <div class="brand-sub">First-Angle Projection (First Quadrant) • Interactive 3D &amp; 2D Studio</div>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <div class="segmented" role="group" aria-label="Layout Mode">
+        <button id="modeSplit" class="active">Split</button>
+        <button id="mode3D">3D</button>
+        <button id="mode2D">2D</button>
+      </div>
+      <button class="btn btn-sm" id="btnHeaderDock" title="Show/Hide Bottom Controls">▼ Controls</button>
+      <button class="btn btn-primary btn-sm" id="btnExportPNG" title="Export High-Res PNG">⬇ PNG</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+    <!-- Top Viewports -->
+    <main class="viewports" id="viewports">
+      <!-- 3D Viewport -->
+      <section class="viewport-card" id="card3D">
+        <div class="viewport-header">
+          <div class="viewport-title">
+            <span class="dot" style="background: var(--line-amber);"></span>
+            3D First Quadrant View
+          </div>
+          <div class="viewport-toolbar">
+            <button class="btn btn-sm" id="camIso">3D Iso</button>
+            <button class="btn btn-sm" id="camFront">Front (VP)</button>
+            <button class="btn btn-sm" id="camTop">Top (HP)</button>
+            <button class="btn btn-sm" id="camSide">Side (PP)</button>
+            <button class="btn btn-sm" id="camReset">Reset</button>
+          </div>
+        </div>
+        <div class="canvas-wrap" id="wrap3D">
+          <canvas id="canvas3D"></canvas>
+          <div class="canvas-hint">
+            <span class="legend-item"><span class="dot" style="background:#ea580c"></span>3D Line AB</span>
+            <span class="legend-item"><span class="dot" style="background:#2563eb"></span>Front View a'b'</span>
+            <span class="legend-item"><span class="dot" style="background:#059669"></span>Top View ab</span>
+            <span>Drag: Orbit • Shift+Drag: Pan • Wheel/Pinch: Zoom</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2D Orthographic Viewport -->
+      <section class="viewport-card" id="card2D">
+        <div class="viewport-header">
+          <div class="viewport-title">
+            <span class="dot" style="background: var(--vp-blue);"></span>
+            2D Orthographic Drawing
+          </div>
+          <div class="viewport-toolbar">
+            <button class="btn btn-sm" id="btnToggle3DIn2D" title="Overlay 3D spatial line AB onto 2D drawing">3D Line in 2D: OFF</button>
+            <button class="btn btn-sm" id="btn2DZoomOut" title="Zoom Out (Center)">－</button>
+            <span class="zoom-pill" id="zoom2DReadout">100%</span>
+            <button class="btn btn-sm" id="btn2DZoomIn" title="Zoom In (Center)">＋</button>
+            <button class="btn btn-sm" id="btn2DFit" title="Auto-Fit &amp; Center">Fit</button>
+          </div>
+        </div>
+        <div class="canvas-wrap" id="wrap2D">
+          <canvas id="canvas2D"></canvas>
+          <div class="canvas-hint" id="hint2D">
+            <span>Drag: Pan • Wheel/Pinch: Zoom • Double-Click: Auto-Fit</span>
+          </div>
+        </div>
+        <div class="stepper-bar">
+          <div class="stepper-controls">
+            <button class="btn btn-sm" id="btnStepPrev" title="Previous Step">◀</button>
+            <button class="btn btn-sm" id="btnStepPlay" title="Animate Construction Steps">▶ Play</button>
+            <button class="btn btn-sm" id="btnStepNext" title="Next Step">▶</button>
+            <span class="step-pill" id="stepPill">Step 6 / 6</span>
+          </div>
+          <div class="step-caption" id="stepCaption">
+            Step 6: Join final Front View a'b' (angle α) and Top View ab (angle β) — verify b' and b lie on the same vertical projector!
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Compact Tabbed Bottom Control Dock (Works in Split, 3D, and 2D modes) -->
+    <section class="bottom-dock" id="bottomDock">
+      <div class="dock-bar" id="dockBar">
+        <div class="dock-bar-left">
+          <div class="dock-tabs" id="dockTabs" role="tablist">
+            <button class="dock-tab active" data-tab="sliders">Sliders</button>
+            <button class="dock-tab" data-tab="presets">Presets</button>
+            <button class="dock-tab" data-tab="layers">3D &amp; Layers</button>
+            <button class="dock-tab" data-tab="values">Values</button>
+          </div>
+          <select id="quickPresetSelect" class="quick-preset-select" title="Quick Switch Condition">
+            <option value="both">1. Inclined to Both</option>
+            <option value="parallelBoth">2. ∥ to Both</option>
+            <option value="perpHP">3. ⊥ HP, ∥ VP</option>
+            <option value="perpVP">4. ⊥ VP, ∥ HP</option>
+            <option value="incHP">5. ∠ HP, ∥ VP</option>
+            <option value="incVP">6. ∠ VP, ∥ HP</option>
+            <option value="profile">7. Profile (θ+φ=90°)</option>
+          </select>
+          <span class="constraint-badge" id="constraintBadge">θ + φ ≤ 90°</span>
+        </div>
+
+        <div class="dock-bar-right">
+          <div class="dock-quick-stats">
+            <span class="stat-chip amber" id="chipTL">TL 80</span>
+            <span class="stat-chip" id="chipAngles">θ 30° | φ 45°</span>
+            <span class="stat-chip blue" id="chipEL">FV 56.6 (α 45.0°)</span>
+            <span class="stat-chip green" id="chipPL">TV 69.3 (β 54.7°)</span>
+          </div>
+          <button class="btn btn-sm" id="btnDockCollapse" title="Collapse/Expand Controls"><span id="dockChevron">▼</span></button>
+        </div>
+      </div>
+
+      <div class="dock-body" id="dockBody">
+        <!-- Tab 1: Compact Single-Row Sliders -->
+        <div class="dock-pane active" id="pane-sliders">
+          <div class="sliders-strip">
+            <div class="control-row">
+              <div class="control-header">
+                <span class="control-label">True Length</span>
+                <span class="control-value" id="valTL">80 mm</span>
+              </div>
+              <input type="range" id="sliderTL" min="30" max="120" step="1" value="80" />
+            </div>
+            <div class="control-row">
+              <div class="control-header">
+                <span class="control-label">∠ HP (θ)</span>
+                <span class="control-value" id="valTheta">30°</span>
+              </div>
+              <input type="range" id="sliderTheta" min="0" max="90" step="1" value="30" />
+            </div>
+            <div class="control-row">
+              <div class="control-header">
+                <span class="control-label">∠ VP (φ)</span>
+                <span class="control-value" id="valPhi">45°</span>
+              </div>
+              <input type="range" id="sliderPhi" min="0" max="90" step="1" value="45" />
+            </div>
+            <div class="control-row">
+              <div class="control-header">
+                <span class="control-label">h<sub>A</sub> (↑HP)</span>
+                <span class="control-value" id="valHA">20</span>
+              </div>
+              <input type="range" id="sliderHA" min="0" max="60" step="1" value="20" />
+            </div>
+            <div class="control-row">
+              <div class="control-header">
+                <span class="control-label">d<sub>A</sub> (→VP)</span>
+                <span class="control-value" id="valDA">25</span>
+              </div>
+              <input type="range" id="sliderDA" min="0" max="60" step="1" value="25" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Compact Condition Presets -->
+        <div class="dock-pane" id="pane-presets">
+          <div class="presets-grid" id="presetsGrid">
+            <button class="preset-btn active" data-preset="both">1. Inclined to Both (30° / 45°)</button>
+            <button class="preset-btn" data-preset="parallelBoth">2. ∥ to Both</button>
+            <button class="preset-btn" data-preset="perpHP">3. ⊥ HP, ∥ VP</button>
+            <button class="preset-btn" data-preset="perpVP">4. ⊥ VP, ∥ HP</button>
+            <button class="preset-btn" data-preset="incHP">5. ∠ HP, ∥ VP</button>
+            <button class="preset-btn" data-preset="incVP">6. ∠ VP, ∥ HP</button>
+            <button class="preset-btn" data-preset="profile">7. Profile Plane (θ + φ = 90°)</button>
+          </div>
+        </div>
+
+        <!-- Tab 3: Compact 3D Unfold & Display Layers -->
+        <div class="dock-pane" id="pane-layers">
+          <div class="layers-strip">
+            <div class="layer-slider-box">
+              <div class="control-header">
+                <span class="control-label">HP Unfold</span>
+                <span class="control-value" id="valUnfold">0°</span>
+              </div>
+              <div class="unfold-row">
+                <input type="range" id="sliderUnfold" min="0" max="90" step="1" value="0" />
+                <button class="btn btn-sm" id="btnPlayUnfold">▶ Unfold</button>
+              </div>
+            </div>
+            <div class="layer-slider-box" style="min-width: 120px; flex: 0 1 135px;">
+              <div class="control-header">
+                <span class="control-label">Opacity</span>
+                <span class="control-value" id="valOpacity">70%</span>
+              </div>
+              <input type="range" id="sliderOpacity" min="0" max="100" step="5" value="70" />
+            </div>
+            <div class="toggles-inline">
+              <label class="toggle-item"><span>Labels</span><input type="checkbox" id="chkLabels" checked /></label>
+              <label class="toggle-item"><span>Loci &amp; Arcs</span><input type="checkbox" id="chkConstruction" checked /></label>
+              <label class="toggle-item"><span>Dims &amp; ∠</span><input type="checkbox" id="chkDimensions" checked /></label>
+              <label class="toggle-item"><span>3D Rays</span><input type="checkbox" id="chkProjectors" checked /></label>
+              <label class="toggle-item"><span>3D B₁, B₂</span><input type="checkbox" id="chkRotated3D" /></label>
+              <label class="toggle-item"><span>Traces</span><input type="checkbox" id="chkTraces" /></label>
+              <label class="toggle-item highlight"><span>3D Line in 2D</span><input type="checkbox" id="chk3DIn2D" /></label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 4: Compact Calculated Values -->
+        <div class="dock-pane" id="pane-values">
+          <div class="values-strip">
+            <div class="readout-card"><div class="readout-k">True Length</div><div class="readout-v amber" id="outTL">80.0 mm</div></div>
+            <div class="readout-card"><div class="readout-k">Front View (a'b')</div><div class="readout-v blue" id="outEL">56.6 mm</div></div>
+            <div class="readout-card"><div class="readout-k">Top View (ab)</div><div class="readout-v green" id="outPL">69.3 mm</div></div>
+            <div class="readout-card"><div class="readout-k">Apparent α / β</div><div class="readout-v" id="outAlphaBeta">45.0° / 54.7°</div></div>
+            <div class="readout-card"><div class="readout-k">End B Coordinates</div><div class="readout-v" id="outEndB">hB = 60.0 mm, dB = 81.6 mm</div></div>
+            <div class="condition-summary" id="conditionSummary">
+              Line inclined to both HP (30°) and VP (45°). Both views are foreshortened.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="toast" id="toast">Saved PNG</div>
+
+<script>
+(() => {
+  "use strict";
+
+  // =========================================================================
+  // 1. STATE & PRESETS
+  // =========================================================================
+  const state = {
+    TL: 80,
+    theta: 30,
+    phi: 45,
+    hA: 20,
+    dA: 25,
+    unfold: 0,         // 0 to 90 degrees
+    opacity: 0.70,     // 0 to 1
+    showLabels: true,
+    showConstruction: true,
+    showDimensions: true,
+    showProjectors: true,
+    showRotated3D: false,
+    showTraces: false,
+    show3DIn2D: false, // Oblique 3D Line AB overlay on 2D sheet
+    layout: "split",   // "split" | "3d" | "2d"
+    dockCollapsed: false,
+    step: 6,           // 1 to 6
+    unfoldPlaying: false
+  };
+
+  const PRESETS = {
+    both:         { TL: 80, theta: 30, phi: 45, hA: 20, dA: 25 },
+    parallelBoth: { TL: 80, theta: 0,  phi: 0,  hA: 25, dA: 30 },
+    perpHP:       { TL: 70, theta: 90, phi: 0,  hA: 15, dA: 30 },
+    perpVP:       { TL: 70, theta: 0,  phi: 90, hA: 30, dA: 15 },
+    incHP:        { TL: 80, theta: 35, phi: 0,  hA: 20, dA: 30 },
+    incVP:        { TL: 80, theta: 0,  phi: 40, hA: 30, dA: 20 },
+    profile:      { TL: 80, theta: 35, phi: 55, hA: 15, dA: 20 }
+  };
+
+  const STEP_CAPTIONS = [
+    "",
+    "Step 1: Draw XY reference line & locate Front View a' (hA above XY) and Top View a (dA below XY).",
+    "Step 2: Draw True Length a'b₁' at angle θ to XY & draw horizontal Locus of b'.",
+    "Step 3: Draw True Length a b₂ at angle φ to XY & draw horizontal Locus of b.",
+    "Step 4: Project b₁' down to horizontal through a (giving b₁), and project b₂ up to horizontal through a' (giving b₂').",
+    "Step 5: Swing arc center a' (radius a'b₂') to cut Locus of b' at b'; swing arc center a (radius a b₁) to cut Locus of b at b.",
+    "Step 6: Join final Front View a'b' (angle α) and Top View ab (angle β) — verify b' and b lie on the same vertical projector!"
+  ];
+
+  // =========================================================================
+  // 2. MATHEMATICAL & GEOMETRIC MODEL (FIRST QUADRANT)
+  // =========================================================================
+  const DEG = Math.PI / 180;
+  const RAD = 180 / Math.PI;
+
+  function computeGeometry() {
+    const { TL, theta, phi, hA, dA } = state;
+    const th = theta * DEG;
+    const ph = phi * DEG;
+
+    const sinT = Math.sin(th);
+    const cosT = Math.cos(th);
+    const sinP = Math.sin(ph);
+    const cosP = Math.cos(ph);
+
+    const dz = TL * sinT;
+    const dy = TL * sinP;
+    const underRoot = Math.max(0, 1 - sinT * sinT - sinP * sinP);
+    const dx = TL * Math.sqrt(underRoot);
+
+    const EL = TL * cosP; // Front View length (Elevation Length)
+    const PL = TL * cosT; // Top View length (Plan Length)
+
+    const alpha = EL > 1e-4 ? Math.atan2(dz, dx) * RAD : null;
+    const beta  = PL > 1e-4 ? Math.atan2(dy, dx) * RAD : null;
+
+    // 3D points (X along XY, Y in front of VP, Z above HP)
+    const A  = { x: 0,  y: dA,      z: hA };
+    const B  = { x: dx, y: dA + dy, z: hA + dz };
+
+    // Orthographic projections on VP and HP
+    const ap = { x: 0,  y: 0,       z: hA };
+    const bp = { x: dx, y: 0,       z: hA + dz };
+    const a  = { x: 0,  y: dA,      z: 0 };
+    const b  = { x: dx, y: dA + dy, z: 0 };
+
+    // Rotating-line auxiliary positions
+    const B1  = { x: PL, y: dA,      z: hA + dz };
+    const b1p = { x: PL, y: 0,       z: hA + dz };
+    const b1  = { x: PL, y: dA,      z: 0 };
+
+    const B2  = { x: EL, y: dA + dy, z: hA };
+    const b2  = { x: EL, y: dA + dy, z: 0 };
+    const b2p = { x: EL, y: 0,       z: hA };
+
+    // Horizontal Trace (HT) & Vertical Trace (VT)
+    let HT = null, VT = null;
+    if (dz > 1e-4) {
+      const tH = -hA / dz;
+      HT = {
+        h:  { x: tH * dx, y: dA + tH * dy, z: 0 },
+        hp: { x: tH * dx, y: 0,            z: 0 }
+      };
+    }
+    if (dy > 1e-4) {
+      const tV = -dA / dy;
+      VT = {
+        vp: { x: tV * dx, y: 0, z: hA + tV * dz },
+        v:  { x: tV * dx, y: 0, z: 0 }
+      };
+    }
+
+    const isPerpHP  = theta >= 89.99;
+    const isPerpVP  = phi >= 89.99;
+    const isParHP   = theta <= 0.01;
+    const isParVP   = phi <= 0.01;
+    const isProfile = !isPerpHP && !isPerpVP && Math.abs(theta + phi - 90) < 0.05;
+
+    return {
+      TL, theta, phi, hA, dA,
+      dx, dy, dz, EL, PL, alpha, beta,
+      A, B, ap, bp, a, b,
+      B1, b1p, b1, B2, b2, b2p,
+      HT, VT,
+      isPerpHP, isPerpVP, isParHP, isParVP, isProfile
+    };
+  }
+
+  // =========================================================================
+  // 3. CAMERA & 3D ENGINE
+  // =========================================================================
+  const cam3D = {
+    yaw: -36 * DEG,
+    pitch: 24 * DEG,
+    zoom: 1.0,
+    panX: 0,
+    panY: 0,
+    targetYaw: -36 * DEG,
+    targetPitch: 24 * DEG,
+    targetZoom: 1.0,
+    targetPanX: 0,
+    targetPanY: 0,
+    animating: false
+  };
+
+  function setCameraPreset(yawDeg, pitchDeg, zoom = 1.0) {
+    cam3D.targetYaw = yawDeg * DEG;
+    cam3D.targetPitch = pitchDeg * DEG;
+    cam3D.targetZoom = zoom;
+    cam3D.targetPanX = 0;
+    cam3D.targetPanY = 0;
+    cam3D.animating = true;
+  }
+
+  function unfoldHP(p, unfoldRad) {
+    return {
+      x: p.x,
+      y: p.y * Math.cos(unfoldRad),
+      z: -p.y * Math.sin(unfoldRad)
+    };
+  }
+
+  function project3D(pt, w, h, center3D) {
+    const x = pt.x - center3D.x;
+    const y = pt.y - center3D.y;
+    const z = pt.z - center3D.z;
+
+    const cy = Math.cos(cam3D.yaw), sy = Math.sin(cam3D.yaw);
+    const cp = Math.cos(cam3D.pitch), sp = Math.sin(cam3D.pitch);
+
+    const x1 = x * cy - y * sy;
+    const y1 = x * sy + y * cy;
+    const z1 = z;
+
+    const x2 = x1;
+    const y2 = y1 * cp + z1 * sp;
+    const z2 = -y1 * sp + z1 * cp;
+
+    const baseScale = Math.min(w, h) / 235 * cam3D.zoom;
+    const dist = 680;
+    const persp = dist / (dist - y2);
+
+    return {
+      x: w * 0.5 + cam3D.panX + x2 * baseScale * persp,
+      y: h * 0.52 + cam3D.panY - z2 * baseScale * persp,
+      depth: y2
+    };
+  }
+
+  // =========================================================================
+  // 4. 2D VIEWPORT CAMERA (CENTER-ANCHORED & CURSOR-ANCHORED ZOOM)
+  // =========================================================================
+  const cam2D = {
+    scale: 2.2,
+    fitScale: 2.2,
+    panX: 0,
+    panY: 0,
+    autoFit: true
+  };
+
+  function zoom2DAt(factor, anchorX, anchorY) {
+    cam2D.autoFit = false;
+    const newScale = Math.max(0.35, Math.min(10.0, cam2D.scale * factor));
+    const ratio = newScale / cam2D.scale;
+    cam2D.panX = anchorX - (anchorX - cam2D.panX) * ratio;
+    cam2D.panY = anchorY - (anchorY - cam2D.panY) * ratio;
+    cam2D.scale = newScale;
+    update2DZoomReadout();
+    drawAll();
+  }
+
+  function update2DZoomReadout() {
+    const pct = Math.round((cam2D.scale / Math.max(0.1, cam2D.fitScale)) * 100);
+    const el = document.getElementById("zoom2DReadout");
+    if (el) el.textContent = `${pct}%`;
+  }
+
+  // =========================================================================
+  // 5. DRAWING HELPERS (CROSS-BROWSER SAFE)
+  // =========================================================================
+  function traceRoundedRect(ctx, x, y, w, h, r) {
+    const rad = Math.min(r, w * 0.5, h * 0.5);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.lineTo(x + w - rad, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+    ctx.lineTo(x + w, y + h - rad);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    ctx.lineTo(x + rad, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+    ctx.lineTo(x, y + rad);
+    ctx.quadraticCurveTo(x, y, x + rad, y);
+    ctx.closePath();
+  }
+
+  function drawPillLabel(ctx, text, x, y, color = "#0f172a", bg = "rgba(255,255,255,0.92)", font = "600 12px -apple-system, BlinkMacSystemFont, sans-serif") {
+    ctx.save();
+    ctx.font = font;
+    const metrics = ctx.measureText(text);
+    const padX = 4;
+    const padY = 2;
+    const tw = metrics.width;
+    const th = 13;
+
+    ctx.fillStyle = bg;
+    traceRoundedRect(ctx, x - tw / 2 - padX, y - th / 2 - padY, tw + padX * 2, th + padY * 2, 4);
+    ctx.fill();
+
+    ctx.fillStyle = color;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, x, y + 0.5);
+    ctx.restore();
+  }
+
+  function drawPoint(ctx, x, y, r, fill, stroke = "#ffffff") {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (stroke) {
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawArrowHead(ctx, x, y, angle, size = 7, color = "#475569") {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-size, -size * 0.42);
+    ctx.lineTo(-size * 0.78, 0);
+    ctx.lineTo(-size, size * 0.42);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawLine2D(ctx, p1, p2, color, width = 1.5, dash = []) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.setLineDash(dash);
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // =========================================================================
+  // 6. RENDER 3D CANVAS
+  // =========================================================================
+  function render3D(ctx, w, h, g) {
+    if (w <= 0 || h <= 0) return;
+    ctx.clearRect(0, 0, w, h);
+
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, "#f8fafc");
+    grad.addColorStop(1, "#eef2f6");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    const unfoldRad = state.unfold * DEG;
+    const planeMaxX = Math.max(125, g.TL + 35);
+    const planeMinX = -35;
+    const planeMaxY = Math.max(115, g.dA + g.dy + 28);
+    const planeMaxZ = Math.max(115, g.hA + g.dz + 28);
+
+    const center3D = {
+      x: (planeMinX + planeMaxX) * 0.45,
+      y: planeMaxY * 0.35,
+      z: planeMaxZ * 0.38
+    };
+
+    const P = (pt) => project3D(pt, w, h, center3D);
+
+    const vpCorners = [
+      { x: planeMinX, y: 0, z: 0 },
+      { x: planeMaxX, y: 0, z: 0 },
+      { x: planeMaxX, y: 0, z: planeMaxZ },
+      { x: planeMinX, y: 0, z: planeMaxZ }
+    ];
+    const hpCorners = [
+      { x: planeMinX, y: 0, z: 0 },
+      { x: planeMaxX, y: 0, z: 0 },
+      { x: planeMaxX, y: planeMaxY, z: 0 },
+      { x: planeMinX, y: planeMaxY, z: 0 }
+    ].map(c => unfoldHP(c, unfoldRad));
+
+    function fillPlane(corners, fillRgba, strokeHex, gridStep, isHP) {
+      const pts = corners.map(P);
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.closePath();
+      ctx.fillStyle = fillRgba;
+      ctx.fill();
+
+      if (state.opacity > 0.05) {
+        ctx.strokeStyle = isHP ? `rgba(5,150,105,${0.12 * state.opacity})` : `rgba(37,99,235,${0.12 * state.opacity})`;
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        for (let gx = Math.ceil(planeMinX / gridStep) * gridStep; gx <= planeMaxX; gx += gridStep) {
+          const a0 = isHP ? unfoldHP({ x: gx, y: 0, z: 0 }, unfoldRad) : { x: gx, y: 0, z: 0 };
+          const a1 = isHP ? unfoldHP({ x: gx, y: planeMaxY, z: 0 }, unfoldRad) : { x: gx, y: 0, z: planeMaxZ };
+          const s0 = P(a0), s1 = P(a1);
+          ctx.moveTo(s0.x, s0.y); ctx.lineTo(s1.x, s1.y);
+        }
+        const maxD = isHP ? planeMaxY : planeMaxZ;
+        for (let gd = gridStep; gd <= maxD; gd += gridStep) {
+          const a0 = isHP ? unfoldHP({ x: planeMinX, y: gd, z: 0 }, unfoldRad) : { x: planeMinX, y: 0, z: gd };
+          const a1 = isHP ? unfoldHP({ x: planeMaxX, y: gd, z: 0 }, unfoldRad) : { x: planeMaxX, y: 0, z: gd };
+          const s0 = P(a0), s1 = P(a1);
+          ctx.moveTo(s0.x, s0.y); ctx.lineTo(s1.x, s1.y);
+        }
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = strokeHex;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const vpAlpha = 0.16 * state.opacity;
+    const hpAlpha = 0.16 * state.opacity;
+    if (cam3D.pitch >= 0) {
+      fillPlane(vpCorners, `rgba(37, 99, 235, ${vpAlpha})`, "rgba(37, 99, 235, 0.45)", 20, false);
+      fillPlane(hpCorners, `rgba(5, 150, 105, ${hpAlpha})`, "rgba(5, 150, 105, 0.45)", 20, true);
+    } else {
+      fillPlane(hpCorners, `rgba(5, 150, 105, ${hpAlpha})`, "rgba(5, 150, 105, 0.45)", 20, true);
+      fillPlane(vpCorners, `rgba(37, 99, 235, ${vpAlpha})`, "rgba(37, 99, 235, 0.45)", 20, false);
+    }
+
+    // XY Reference Hinge Line
+    const pX = P({ x: planeMinX - 8, y: 0, z: 0 });
+    const pY = P({ x: planeMaxX + 8, y: 0, z: 0 });
+    drawLine2D(ctx, pX, pY, "#0f172a", 2.2);
+
+    if (state.showLabels) {
+      drawPillLabel(ctx, "X", pX.x - 10, pX.y, "#0f172a");
+      drawPillLabel(ctx, "Y", pY.x + 10, pY.y, "#0f172a");
+      const vpLbl = P({ x: planeMinX + 16, y: 0, z: planeMaxZ - 12 });
+      const hpLbl = P(unfoldHP({ x: planeMinX + 16, y: planeMaxY - 12, z: 0 }, unfoldRad));
+      drawPillLabel(ctx, "VP", vpLbl.x, vpLbl.y, "#1d4ed8", "rgba(239,246,255,0.92)", "700 12px sans-serif");
+      drawPillLabel(ctx, "HP", hpLbl.x, hpLbl.y, "#047857", "rgba(236,253,245,0.92)", "700 12px sans-serif");
+    }
+
+    const a_u  = unfoldHP(g.a, unfoldRad);
+    const b_u  = unfoldHP(g.b, unfoldRad);
+    const b2_u = unfoldHP(g.b2, unfoldRad);
+    const a0   = { x: 0, y: 0, z: 0 };
+    const b0   = { x: g.dx, y: 0, z: 0 };
+
+    // 3D Projectors
+    if (state.showProjectors) {
+      const rayAlpha = Math.max(0.12, 1 - state.unfold / 75);
+      drawLine2D(ctx, P(g.ap), P(a0), "rgba(37, 99, 235, 0.45)", 1.1, [4, 3]);
+      drawLine2D(ctx, P(g.bp), P(b0), "rgba(37, 99, 235, 0.45)", 1.1, [4, 3]);
+      drawLine2D(ctx, P(a_u),  P(a0), "rgba(5, 150, 105, 0.45)", 1.1, [4, 3]);
+      drawLine2D(ctx, P(b_u),  P(b0), "rgba(5, 150, 105, 0.45)", 1.1, [4, 3]);
+
+      if (rayAlpha > 0.15) {
+        drawLine2D(ctx, P(g.A), P(g.ap), `rgba(71, 85, 105, ${0.42 * rayAlpha})`, 1, [3, 3]);
+        drawLine2D(ctx, P(g.B), P(g.bp), `rgba(71, 85, 105, ${0.42 * rayAlpha})`, 1, [3, 3]);
+        if (state.unfold < 5) {
+          drawLine2D(ctx, P(g.A), P(g.a), `rgba(71, 85, 105, ${0.42 * rayAlpha})`, 1, [3, 3]);
+          drawLine2D(ctx, P(g.B), P(g.b), `rgba(71, 85, 105, ${0.42 * rayAlpha})`, 1, [3, 3]);
+        }
+      }
+    }
+
+    // Loci on VP and HP
+    if (state.showRotated3D || state.showConstruction) {
+      const locVP1 = P({ x: -10, y: 0, z: g.hA + g.dz });
+      const locVP2 = P({ x: Math.max(g.PL, g.dx) + 14, y: 0, z: g.hA + g.dz });
+      const locHP1 = P(unfoldHP({ x: -10, y: g.dA + g.dy, z: 0 }, unfoldRad));
+      const locHP2 = P(unfoldHP({ x: Math.max(g.EL, g.dx) + 14, y: g.dA + g.dy, z: 0 }, unfoldRad));
+
+      if (!g.isParHP) drawLine2D(ctx, locVP1, locVP2, "rgba(124, 58, 237, 0.45)", 1, [8, 3, 2, 3]);
+      if (!g.isParVP) drawLine2D(ctx, locHP1, locHP2, "rgba(124, 58, 237, 0.45)", 1, [8, 3, 2, 3]);
+    }
+
+    // Optional 3D Rotated Paths (B1, B2)
+    if (state.showRotated3D) {
+      drawLine2D(ctx, P(g.A), P(g.B1), "rgba(124, 58, 237, 0.75)", 1.6, [5, 3]);
+      drawLine2D(ctx, P(g.A), P(g.B2), "rgba(219, 39, 119, 0.75)", 1.6, [5, 3]);
+      drawLine2D(ctx, P(g.ap), P(g.b1p), "rgba(124, 58, 237, 0.65)", 1.4, [4, 3]);
+      drawLine2D(ctx, P(a_u),  P(b2_u),  "rgba(219, 39, 119, 0.65)", 1.4, [4, 3]);
+
+      if (g.PL > 1 && g.dy > 0.5) {
+        const angStart = Math.atan2(g.dy, g.dx);
+        ctx.save();
+        ctx.strokeStyle = "rgba(124, 58, 237, 0.65)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        for (let i = 0; i <= 24; i++) {
+          const t = angStart * (1 - i / 24);
+          const pt = P({ x: g.PL * Math.cos(t), y: g.dA + g.PL * Math.sin(t), z: g.hA + g.dz });
+          if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (g.EL > 1 && g.dz > 0.5) {
+        const angStart = Math.atan2(g.dz, g.dx);
+        ctx.save();
+        ctx.strokeStyle = "rgba(219, 39, 119, 0.65)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        for (let i = 0; i <= 24; i++) {
+          const t = angStart * (1 - i / 24);
+          const pt = P({ x: g.EL * Math.cos(t), y: g.dA + g.dy, z: g.hA + g.EL * Math.sin(t) });
+          if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      drawPoint(ctx, P(g.B1).x, P(g.B1).y, 3.5, "#7c3aed");
+      drawPoint(ctx, P(g.B2).x, P(g.B2).y, 3.5, "#db2777");
+      if (state.showLabels) {
+        drawPillLabel(ctx, "B₁", P(g.B1).x + 12, P(g.B1).y - 8, "#7c3aed");
+        drawPillLabel(ctx, "B₂", P(g.B2).x + 12, P(g.B2).y + 10, "#db2777");
+      }
+    }
+
+    // Traces (HT / VT)
+    if (state.showTraces) {
+      if (g.HT) {
+        const pH = P(unfoldHP(g.HT.h, unfoldRad));
+        drawLine2D(ctx, P(a_u), pH, "rgba(5, 150, 105, 0.4)", 1.1, [3, 3]);
+        drawPoint(ctx, pH.x, pH.y, 4, "#059669");
+        if (state.showLabels) drawPillLabel(ctx, "HT", pH.x, pH.y + 14, "#047857");
+      }
+      if (g.VT) {
+        const pV = P(g.VT.vp);
+        drawLine2D(ctx, P(g.ap), pV, "rgba(37, 99, 235, 0.4)", 1.1, [3, 3]);
+        drawPoint(ctx, pV.x, pV.y, 4, "#2563eb");
+        if (state.showLabels) drawPillLabel(ctx, "VT", pV.x, pV.y - 14, "#1d4ed8");
+      }
+    }
+
+    // Front View a'b' on VP
+    const sAp = P(g.ap), sBp = P(g.bp);
+    drawLine2D(ctx, sAp, sBp, "#2563eb", 3.2);
+    drawPoint(ctx, sAp.x, sAp.y, 4.2, "#2563eb");
+    drawPoint(ctx, sBp.x, sBp.y, 4.2, "#2563eb");
+
+    // Top View ab on HP
+    const sA_hp = P(a_u), sB_hp = P(b_u);
+    drawLine2D(ctx, sA_hp, sB_hp, "#059669", 3.2);
+    drawPoint(ctx, sA_hp.x, sA_hp.y, 4.2, "#059669");
+    drawPoint(ctx, sB_hp.x, sB_hp.y, 4.2, "#059669");
+
+    // 3D Space Line AB
+    const sA = P(g.A), sB = P(g.B);
+    drawLine2D(ctx, sA, sB, "#ea580c", 3.8);
+    drawPoint(ctx, sA.x, sA.y, 5, "#ea580c");
+    drawPoint(ctx, sB.x, sB.y, 5, "#ea580c");
+
+    // 3D Angle Indicator theta
+    if (state.showDimensions && state.unfold < 15) {
+      const arcR = Math.min(24, g.TL * 0.35);
+      if (g.theta > 1 && g.PL > 1) {
+        const ux = g.dx / g.PL, uy = g.dy / g.PL;
+        const pHoriz = P({ x: g.A.x + ux * (arcR + 8), y: g.A.y + uy * (arcR + 8), z: g.A.z });
+        drawLine2D(ctx, sA, pHoriz, "rgba(234, 88, 12, 0.45)", 1, [3, 2]);
+        ctx.save();
+        ctx.strokeStyle = "#ea580c";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        for (let i = 0; i <= 16; i++) {
+          const ang = (g.theta * DEG) * (i / 16);
+          const pt = P({
+            x: g.A.x + ux * arcR * Math.cos(ang),
+            y: g.A.y + uy * arcR * Math.cos(ang),
+            z: g.A.z + arcR * Math.sin(ang)
+          });
+          if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.stroke();
+        ctx.restore();
+        if (state.showLabels) {
+          const midA = (g.theta * DEG) * 0.5;
+          const lbl = P({
+            x: g.A.x + ux * (arcR + 9) * Math.cos(midA),
+            y: g.A.y + uy * (arcR + 9) * Math.cos(midA),
+            z: g.A.z + (arcR + 9) * Math.sin(midA)
+          });
+          drawPillLabel(ctx, `θ=${g.theta}°`, lbl.x, lbl.y, "#c2410c", "rgba(255,247,237,0.92)", "700 10.5px sans-serif");
+        }
+      }
+    }
+
+    // Crisp Point Labels
+    if (state.showLabels) {
+      drawPillLabel(ctx, "A", sA.x - 13, sA.y - 10, "#c2410c", "rgba(255,247,237,0.95)", "700 12px sans-serif");
+      drawPillLabel(ctx, "B", sB.x + 13, sB.y - 10, "#c2410c", "rgba(255,247,237,0.95)", "700 12px sans-serif");
+
+      if (g.isPerpVP) {
+        drawPillLabel(ctx, "b'(a')", sAp.x - 18, sAp.y - 10, "#1d4ed8", "rgba(239,246,255,0.95)");
+      } else {
+        drawPillLabel(ctx, "a'", sAp.x - 12, sAp.y - 10, "#1d4ed8", "rgba(239,246,255,0.95)");
+        drawPillLabel(ctx, "b'", sBp.x + 12, sBp.y - 10, "#1d4ed8", "rgba(239,246,255,0.95)");
+      }
+
+      if (g.isPerpHP) {
+        drawPillLabel(ctx, "b(a)", sA_hp.x - 16, sA_hp.y + 13, "#047857", "rgba(236,253,245,0.95)");
+      } else {
+        drawPillLabel(ctx, "a", sA_hp.x - 12, sA_hp.y + 12, "#047857", "rgba(236,253,245,0.95)");
+        drawPillLabel(ctx, "b", sB_hp.x + 12, sB_hp.y + 12, "#047857", "rgba(236,253,245,0.95)");
+      }
+    }
+  }
+
+  // =========================================================================
+  // 7. RENDER 2D ORTHOGRAPHIC DRAWING CANVAS (WITH OPTIONAL 3D LINE OVERLAY)
+  // =========================================================================
+  const OBL_KX = -0.38;
+  const OBL_KY = -0.32;
+
+  function toOblique2D(pt3) {
+    return {
+      x: pt3.x + OBL_KX * pt3.y,
+      y: pt3.z + OBL_KY * pt3.y
+    };
+  }
+
+  function render2D(ctx, w, h, g) {
+    if (w <= 0 || h <= 0) return;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, w, h);
+
+    const maxX = Math.max(g.TL, g.dx, g.EL, g.PL, 60) + 32;
+    let minX = -32;
+    if (state.show3DIn2D) {
+      const obMinX = Math.min(toOblique2D(g.A).x, toOblique2D(g.B).x, toOblique2D(g.b).x) - 22;
+      minX = Math.min(minX, obMinX);
+    }
+    const maxUp = g.hA + g.dz + 28;
+    const maxDown = g.dA + g.dy + 28;
+
+    const spanX = maxX - minX;
+    const spanY = maxUp + maxDown;
+    const scaleX = (w - 54) / spanX;
+    const scaleY = (h - 54) / spanY;
+    cam2D.fitScale = Math.max(0.6, Math.min(4.2, Math.min(scaleX, scaleY)));
+
+    if (cam2D.autoFit) {
+      cam2D.scale = cam2D.fitScale;
+      cam2D.panX = w * 0.5 - ((minX + maxX) * 0.5) * cam2D.scale;
+      cam2D.panY = h * 0.5 + ((maxUp - maxDown) * 0.5) * cam2D.scale;
+    }
+    update2DZoomReadout();
+
+    // World (x mm, y_up mm) -> Canvas px
+    const S = (x, y) => ({
+      x: cam2D.panX + x * cam2D.scale,
+      y: cam2D.panY - y * cam2D.scale
+    });
+
+    // Millimeter Drafting Grid
+    const stepMm = cam2D.scale < 1.1 ? 20 : 10;
+    const leftMm  = Math.floor(-cam2D.panX / cam2D.scale / stepMm) * stepMm;
+    const rightMm = Math.ceil((w - cam2D.panX) / cam2D.scale / stepMm) * stepMm;
+    const topMm   = Math.ceil(cam2D.panY / cam2D.scale / stepMm) * stepMm;
+    const botMm   = Math.floor((cam2D.panY - h) / cam2D.scale / stepMm) * stepMm;
+
+    ctx.save();
+    ctx.lineWidth = 0.7;
+    ctx.strokeStyle = "#f1f5f9";
+    ctx.beginPath();
+    for (let x = leftMm; x <= rightMm; x += stepMm) {
+      const px = S(x, 0).x;
+      ctx.moveTo(px, 0); ctx.lineTo(px, h);
+    }
+    for (let y = botMm; y <= topMm; y += stepMm) {
+      const py = S(0, y).y;
+      ctx.moveTo(0, py); ctx.lineTo(w, py);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    const step = state.step;
+
+    // 2D Coordinates (above XY is +z, below XY is -y)
+    const ap  = { x: 0,    y: g.hA };
+    const bp  = { x: g.dx, y: g.hA + g.dz };
+    const a   = { x: 0,    y: -g.dA };
+    const b   = { x: g.dx, y: -(g.dA + g.dy) };
+    const b1p = { x: g.PL, y: g.hA + g.dz };
+    const b1  = { x: g.PL, y: -g.dA };
+    const b2  = { x: g.EL, y: -(g.dA + g.dy) };
+    const b2p = { x: g.EL, y: g.hA };
+
+    // STEP 1: XY Reference Line & End A
+    const xyL = S(minX + 6, 0);
+    const xyR = S(maxX - 4, 0);
+    drawLine2D(ctx, xyL, xyR, "#0f172a", 2.0);
+    if (state.showLabels) {
+      drawPillLabel(ctx, "X", xyL.x - 10, xyL.y, "#0f172a");
+      drawPillLabel(ctx, "Y", xyR.x + 10, xyR.y, "#0f172a");
+      drawPillLabel(ctx, "VP", xyL.x + 14, xyL.y - 14, "#1d4ed8", "rgba(239,246,255,0.9)");
+      drawPillLabel(ctx, "HP", xyL.x + 14, xyL.y + 14, "#047857", "rgba(236,253,245,0.9)");
+    }
+
+    drawLine2D(ctx, S(ap.x, ap.y), S(a.x, a.y), "#94a3b8", 1.1);
+
+    if (state.showConstruction) {
+      drawLine2D(ctx, S(0, ap.y), S(maxX - 10, ap.y), "#cbd5e1", 1.0, [4, 3]);
+      drawLine2D(ctx, S(0, a.y),  S(maxX - 10, a.y),  "#cbd5e1", 1.0, [4, 3]);
+    }
+
+    // STEP 2: True Length a'b1' at theta & Locus of b'
+    if (step >= 2 && state.showConstruction && !g.isPerpVP) {
+      drawLine2D(ctx, S(ap.x, ap.y), S(b1p.x, b1p.y), "#7c3aed", 1.5, [6, 3]);
+      drawPoint(ctx, S(b1p.x, b1p.y).x, S(b1p.x, b1p.y).y, 3.2, "#7c3aed");
+      if (!g.isParHP) {
+        drawLine2D(ctx, S(-8, b1p.y), S(maxX - 8, b1p.y), "#7c3aed", 1.0, [10, 3, 2, 3]);
+        if (state.showLabels) {
+          drawPillLabel(ctx, "Locus of b'", S(maxX - 24, b1p.y).x, S(maxX - 24, b1p.y).y - 10, "#7c3aed", "rgba(255,255,255,0.88)", "600 10.5px sans-serif");
+        }
+      }
+      if (state.showLabels && (g.theta > 0.5 || g.phi > 0.5)) {
+        drawPillLabel(ctx, "b₁'", S(b1p.x, b1p.y).x + 12, S(b1p.x, b1p.y).y - 10, "#7c3aed");
+      }
+      if (state.showDimensions && g.theta > 2 && g.theta < 89) {
+        const rPx = Math.min(28, g.TL * cam2D.scale * 0.35);
+        ctx.save();
+        ctx.strokeStyle = "#7c3aed";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(S(ap.x, ap.y).x, S(ap.x, ap.y).y, rPx, -g.theta * DEG, 0);
+        ctx.stroke();
+        ctx.restore();
+        const mid = -g.theta * 0.5 * DEG;
+        drawPillLabel(ctx, `θ=${g.theta}°`, S(ap.x, ap.y).x + (rPx + 18) * Math.cos(mid), S(ap.x, ap.y).y + (rPx + 18) * Math.sin(mid), "#7c3aed", "rgba(255,255,255,0.85)", "600 10px sans-serif");
+      }
+    }
+
+    // STEP 3: True Length a b2 at phi & Locus of b
+    if (step >= 3 && state.showConstruction && !g.isPerpHP) {
+      drawLine2D(ctx, S(a.x, a.y), S(b2.x, b2.y), "#db2777", 1.5, [6, 3]);
+      drawPoint(ctx, S(b2.x, b2.y).x, S(b2.x, b2.y).y, 3.2, "#db2777");
+      if (!g.isParVP) {
+        drawLine2D(ctx, S(-8, b2.y), S(maxX - 8, b2.y), "#db2777", 1.0, [10, 3, 2, 3]);
+        if (state.showLabels) {
+          drawPillLabel(ctx, "Locus of b", S(maxX - 24, b2.y).x, S(maxX - 24, b2.y).y + 11, "#db2777", "rgba(255,255,255,0.88)", "600 10.5px sans-serif");
+        }
+      }
+      if (state.showLabels && (g.theta > 0.5 || g.phi > 0.5)) {
+        drawPillLabel(ctx, "b₂", S(b2.x, b2.y).x + 12, S(b2.x, b2.y).y + 10, "#db2777");
+      }
+      if (state.showDimensions && g.phi > 2 && g.phi < 89) {
+        const rPx = Math.min(28, g.TL * cam2D.scale * 0.35);
+        ctx.save();
+        ctx.strokeStyle = "#db2777";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(S(a.x, a.y).x, S(a.x, a.y).y, rPx, 0, g.phi * DEG);
+        ctx.stroke();
+        ctx.restore();
+        const mid = g.phi * 0.5 * DEG;
+        drawPillLabel(ctx, `φ=${g.phi}°`, S(a.x, a.y).x + (rPx + 18) * Math.cos(mid), S(a.x, a.y).y + (rPx + 18) * Math.sin(mid), "#db2777", "rgba(255,255,255,0.85)", "600 10px sans-serif");
+      }
+    }
+
+    // STEP 4: Project b1' -> b1 and b2 -> b2'
+    if (step >= 4 && state.showConstruction && g.theta > 0.5 && g.phi > 0.5) {
+      drawLine2D(ctx, S(b1p.x, b1p.y), S(b1.x, b1.y), "rgba(124, 58, 237, 0.5)", 1.0, [3, 3]);
+      drawLine2D(ctx, S(b2.x, b2.y),   S(b2p.x, b2p.y), "rgba(219, 39, 119, 0.5)", 1.0, [3, 3]);
+      drawPoint(ctx, S(b1.x, b1.y).x, S(b1.x, b1.y).y, 2.8, "#7c3aed");
+      drawPoint(ctx, S(b2p.x, b2p.y).x, S(b2p.x, b2p.y).y, 2.8, "#db2777");
+      if (state.showLabels) {
+        drawPillLabel(ctx, "b₁", S(b1.x, b1.y).x + 11, S(b1.x, b1.y).y - 9, "#7c3aed");
+        drawPillLabel(ctx, "b₂'", S(b2p.x, b2p.y).x + 11, S(b2p.x, b2p.y).y + 10, "#db2777");
+      }
+    }
+
+    // STEP 5: Rotation Arcs (b2' -> b' and b1 -> b)
+    if (step >= 5 && state.showConstruction && g.theta > 0.5 && g.phi > 0.5) {
+      if (g.EL > 1 && g.alpha !== null) {
+        const c = S(ap.x, ap.y);
+        const r = g.EL * cam2D.scale;
+        const endAng = -g.alpha * DEG;
+        ctx.save();
+        ctx.strokeStyle = "rgba(37, 99, 235, 0.55)";
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, r, endAng, 0);
+        ctx.stroke();
+        ctx.restore();
+        drawArrowHead(ctx, S(bp.x, bp.y).x, S(bp.x, bp.y).y, endAng - Math.PI * 0.5, 6, "#2563eb");
+      }
+      if (g.PL > 1 && g.beta !== null) {
+        const c = S(a.x, a.y);
+        const r = g.PL * cam2D.scale;
+        const endAng = g.beta * DEG;
+        ctx.save();
+        ctx.strokeStyle = "rgba(5, 150, 105, 0.55)";
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, r, 0, endAng);
+        ctx.stroke();
+        ctx.restore();
+        drawArrowHead(ctx, S(b.x, b.y).x, S(b.x, b.y).y, endAng + Math.PI * 0.5, 6, "#059669");
+      }
+    }
+
+    // STEP 6: Final Front View a'b' & Top View ab + End Projector b'b
+    if (step >= 6) {
+      drawLine2D(ctx, S(bp.x, bp.y), S(b.x, b.y), "#94a3b8", 1.1);
+      drawLine2D(ctx, S(ap.x, ap.y), S(bp.x, bp.y), "#2563eb", 3.0);
+      drawPoint(ctx, S(bp.x, bp.y).x, S(bp.x, bp.y).y, 4.0, "#2563eb");
+
+      drawLine2D(ctx, S(a.x, a.y), S(b.x, b.y), "#059669", 3.0);
+      drawPoint(ctx, S(b.x, b.y).x, S(b.x, b.y).y, 4.0, "#059669");
+
+      // Traces in 2D
+      if (state.showTraces) {
+        if (g.HT) {
+          const pH  = S(g.HT.h.x, -g.HT.h.y);
+          const pHp = S(g.HT.hp.x, 0);
+          drawLine2D(ctx, S(ap.x, ap.y), pHp, "rgba(37,99,235,0.4)", 1, [3, 3]);
+          drawLine2D(ctx, pHp, pH, "#64748b", 1, [3, 3]);
+          drawLine2D(ctx, S(a.x, a.y), pH, "rgba(5,150,105,0.4)", 1, [3, 3]);
+          drawPoint(ctx, pH.x, pH.y, 3.8, "#059669");
+          if (state.showLabels) drawPillLabel(ctx, "HT", pH.x, pH.y + 13, "#047857");
+        }
+        if (g.VT) {
+          const pVp = S(g.VT.vp.x, g.VT.vp.z);
+          const pV  = S(g.VT.v.x, 0);
+          drawLine2D(ctx, S(a.x, a.y), pV, "rgba(5,150,105,0.4)", 1, [3, 3]);
+          drawLine2D(ctx, pV, pVp, "#64748b", 1, [3, 3]);
+          drawLine2D(ctx, S(ap.x, ap.y), pVp, "rgba(37,99,235,0.4)", 1, [3, 3]);
+          drawPoint(ctx, pVp.x, pVp.y, 3.8, "#2563eb");
+          if (state.showLabels) drawPillLabel(ctx, "VT", pVp.x, pVp.y - 13, "#1d4ed8");
+        }
+      }
+    }
+
+    // Optional 3D Spatial Line AB Overlay on 2D Sheet (Cabinet Oblique)
+    if (state.show3DIn2D) {
+      const obA  = toOblique2D(g.A);
+      const obB  = toOblique2D(g.B);
+      const obAh = toOblique2D(g.a);
+      const obBh = toOblique2D(g.b);
+
+      const sObA  = S(obA.x, obA.y);
+      const sObB  = S(obB.x, obB.y);
+      const sObAh = S(obAh.x, obAh.y);
+      const sObBh = S(obBh.x, obBh.y);
+      const sAp   = S(ap.x, ap.y);
+      const sBp   = S(bp.x, bp.y);
+      const sA2d  = S(a.x, a.y);
+      const sB2d  = S(b.x, b.y);
+
+      ctx.save();
+      ctx.fillStyle = "rgba(234, 88, 12, 0.08)";
+      ctx.beginPath();
+      ctx.moveTo(sAp.x, sAp.y);
+      ctx.lineTo(sBp.x, sBp.y);
+      ctx.lineTo(sObB.x, sObB.y);
+      ctx.lineTo(sObA.x, sObA.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      drawLine2D(ctx, sAp, sObA, "rgba(234, 88, 12, 0.65)", 1.2, [4, 3]);
+      drawLine2D(ctx, sBp, sObB, "rgba(234, 88, 12, 0.65)", 1.2, [4, 3]);
+
+      drawLine2D(ctx, sObA, sObAh, "rgba(5, 150, 105, 0.55)", 1.1, [3, 3]);
+      drawLine2D(ctx, sObB, sObBh, "rgba(5, 150, 105, 0.55)", 1.1, [3, 3]);
+
+      drawLine2D(ctx, sObAh, sObBh, "rgba(5, 150, 105, 0.65)", 1.8, [5, 3]);
+      drawPoint(ctx, sObAh.x, sObAh.y, 2.8, "#059669");
+      drawPoint(ctx, sObBh.x, sObBh.y, 2.8, "#059669");
+
+      function drawUnfoldGuide(pFrom, pTo) {
+        const mx = (pFrom.x + pTo.x) * 0.5 - 10;
+        const my = (pFrom.y + pTo.y) * 0.5 + 8;
+        ctx.save();
+        ctx.strokeStyle = "rgba(5, 150, 105, 0.45)";
+        ctx.lineWidth = 1.1;
+        ctx.setLineDash([2, 3]);
+        ctx.beginPath();
+        ctx.moveTo(pFrom.x, pFrom.y);
+        ctx.quadraticCurveTo(mx, my, pTo.x, pTo.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+      drawUnfoldGuide(sObAh, sA2d);
+      if (step >= 6) drawUnfoldGuide(sObBh, sB2d);
+
+      drawLine2D(ctx, sObA, sObB, "rgba(234, 88, 12, 0.22)", 7.5);
+      drawLine2D(ctx, sObA, sObB, "#ea580c", 3.2);
+      drawPoint(ctx, sObA.x, sObA.y, 4.6, "#ea580c");
+      drawPoint(ctx, sObB.x, sObB.y, 4.6, "#ea580c");
+
+      if (state.showLabels) {
+        drawPillLabel(ctx, "A (3D)", sObA.x - 22, sObA.y - 10, "#c2410c", "rgba(255,247,237,0.95)", "700 11px sans-serif");
+        drawPillLabel(ctx, "B (3D)", sObB.x + 22, sObB.y - 10, "#c2410c", "rgba(255,247,237,0.95)", "700 11px sans-serif");
+      }
+    }
+
+    // End A points on top
+    drawPoint(ctx, S(ap.x, ap.y).x, S(ap.x, ap.y).y, 4.0, "#2563eb");
+    drawPoint(ctx, S(a.x, a.y).x,   S(a.x, a.y).y,   4.0, "#059669");
+
+    // Dimensions (hA, dA)
+    if (state.showDimensions) {
+      const dimX = -14;
+      if (g.hA > 2) {
+        drawLine2D(ctx, S(dimX, 0), S(dimX, g.hA), "#64748b", 1.0);
+        drawPillLabel(ctx, `${g.hA}`, S(dimX - 10, g.hA * 0.5).x, S(dimX - 10, g.hA * 0.5).y, "#475569", "rgba(255,255,255,0.85)", "600 10px monospace");
+      }
+      if (g.dA > 2) {
+        drawLine2D(ctx, S(dimX, 0), S(dimX, -g.dA), "#64748b", 1.0);
+        drawPillLabel(ctx, `${g.dA}`, S(dimX - 10, -g.dA * 0.5).x, S(dimX - 10, -g.dA * 0.5).y, "#475569", "rgba(255,255,255,0.85)", "600 10px monospace");
+      }
+    }
+
+    // Point Labels (a', b', a, b, b(a), b'(a'))
+    if (state.showLabels) {
+      if (g.isPerpVP && step >= 6) {
+        drawPillLabel(ctx, "b'(a')", S(ap.x, ap.y).x - 18, S(ap.x, ap.y).y - 10, "#1d4ed8", "rgba(239,246,255,0.95)");
+      } else {
+        drawPillLabel(ctx, "a'", S(ap.x, ap.y).x - 11, S(ap.x, ap.y).y - 10, "#1d4ed8", "rgba(239,246,255,0.95)");
+        if (step >= 6) drawPillLabel(ctx, "b'", S(bp.x, bp.y).x + 11, S(bp.x, bp.y).y - 10, "#1d4ed8", "rgba(239,246,255,0.95)");
+      }
+
+      if (g.isPerpHP && step >= 6) {
+        drawPillLabel(ctx, "b(a)", S(a.x, a.y).x - 16, S(a.x, a.y).y + 12, "#047857", "rgba(236,253,245,0.95)");
+      } else {
+        drawPillLabel(ctx, "a", S(a.x, a.y).x - 11, S(a.x, a.y).y + 12, "#047857", "rgba(236,253,245,0.95)");
+        if (step >= 6) drawPillLabel(ctx, "b", S(b.x, b.y).x + 11, S(b.x, b.y).y + 12, "#047857", "rgba(236,253,245,0.95)");
+      }
+    }
+  }
+
+  // =========================================================================
+  // 8. CANVAS SIZING & MAIN LOOP
+  // =========================================================================
+  const canvas3D = document.getElementById("canvas3D");
+  const canvas2D = document.getElementById("canvas2D");
+  const wrap3D   = document.getElementById("wrap3D");
+  const wrap2D   = document.getElementById("wrap2D");
+  const ctx3D    = canvas3D.getContext("2d");
+  const ctx2D    = canvas2D.getContext("2d");
+
+  let size3D = { w: 400, h: 300 };
+  let size2D = { w: 400, h: 300 };
+
+  function resizeCanvas(canvas, wrap, target) {
+    const rect = wrap.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    target.w = rect.width;
+    target.h = rect.height;
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function resizeAllCanvases() {
+    resizeCanvas(canvas3D, wrap3D, size3D);
+    resizeCanvas(canvas2D, wrap2D, size2D);
+    drawAll();
+  }
+
+  if (typeof ResizeObserver !== "undefined") {
+    const ro = new ResizeObserver(() => resizeAllCanvases());
+    ro.observe(wrap3D);
+    ro.observe(wrap2D);
+  }
+  window.addEventListener("resize", resizeAllCanvases);
+
+  function drawAll() {
+    const g = computeGeometry();
+    updateReadouts(g);
+    if (state.layout !== "2d") render3D(ctx3D, size3D.w, size3D.h, g);
+    if (state.layout !== "3d") render2D(ctx2D, size2D.w, size2D.h, g);
+  }
+
+  function tick() {
+    let needsDraw = false;
+
+    if (cam3D.animating) {
+      const k = 0.14;
+      cam3D.yaw   += (cam3D.targetYaw - cam3D.yaw) * k;
+      cam3D.pitch += (cam3D.targetPitch - cam3D.pitch) * k;
+      cam3D.zoom  += (cam3D.targetZoom - cam3D.zoom) * k;
+      cam3D.panX  += (cam3D.targetPanX - cam3D.panX) * k;
+      cam3D.panY  += (cam3D.targetPanY - cam3D.panY) * k;
+      if (
+        Math.abs(cam3D.targetYaw - cam3D.yaw) < 0.002 &&
+        Math.abs(cam3D.targetPitch - cam3D.pitch) < 0.002 &&
+        Math.abs(cam3D.targetZoom - cam3D.zoom) < 0.002
+      ) {
+        cam3D.yaw = cam3D.targetYaw;
+        cam3D.pitch = cam3D.targetPitch;
+        cam3D.zoom = cam3D.targetZoom;
+        cam3D.animating = false;
+      }
+      needsDraw = true;
+    }
+
+    if (state.unfoldPlaying) {
+      state.unfold += 1.2;
+      if (state.unfold >= 90) {
+        state.unfold = 90;
+        state.unfoldPlaying = false;
+        document.getElementById("btnPlayUnfold").textContent = "↺ Fold";
+      }
+      document.getElementById("sliderUnfold").value = Math.round(state.unfold);
+      document.getElementById("valUnfold").textContent = `${Math.round(state.unfold)}°`;
+      needsDraw = true;
+    }
+
+    if (needsDraw) drawAll();
+    requestAnimationFrame(tick);
+  }
+
+  // =========================================================================
+  // 9. POINTER + MULTI-TOUCH PINCH INTERACTIONS (3D & 2D CANVASES)
+  // =========================================================================
+  const ptrs3D = new Map();
+  let lastPinch3D = null;
+
+  canvas3D.addEventListener("pointerdown", (e) => {
+    canvas3D.setPointerCapture(e.pointerId);
+    cam3D.animating = false;
+    ptrs3D.set(e.pointerId, { x: e.clientX, y: e.clientY, pan: e.shiftKey || e.button === 2 });
+    lastPinch3D = null;
+  });
+
+  canvas3D.addEventListener("pointermove", (e) => {
+    if (!ptrs3D.has(e.pointerId)) return;
+    const prev = ptrs3D.get(e.pointerId);
+    const dx = e.clientX - prev.x;
+    const dy = e.clientY - prev.y;
+    prev.x = e.clientX;
+    prev.y = e.clientY;
+
+    if (ptrs3D.size === 2) {
+      const pts = Array.from(ptrs3D.values());
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (lastPinch3D !== null && dist > 10) {
+        cam3D.zoom = Math.max(0.4, Math.min(3.2, cam3D.zoom * (dist / lastPinch3D)));
+        drawAll();
+      }
+      lastPinch3D = dist;
+      return;
+    }
+
+    if (prev.pan) {
+      cam3D.panX += dx;
+      cam3D.panY += dy;
+    } else {
+      cam3D.yaw += dx * 0.008;
+      cam3D.pitch = Math.max(-85 * DEG, Math.min(85 * DEG, cam3D.pitch + dy * 0.008));
+    }
+    drawAll();
+  });
+
+  const endPtr3D = (e) => {
+    ptrs3D.delete(e.pointerId);
+    lastPinch3D = null;
+  };
+  canvas3D.addEventListener("pointerup", endPtr3D);
+  canvas3D.addEventListener("pointercancel", endPtr3D);
+  canvas3D.addEventListener("contextmenu", (e) => e.preventDefault());
+  canvas3D.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    cam3D.animating = false;
+    const factor = e.deltaY < 0 ? 1.08 : 0.92;
+    cam3D.zoom = Math.max(0.4, Math.min(3.2, cam3D.zoom * factor));
+    drawAll();
+  }, { passive: false });
+
+  // 2D Canvas Pan / Pinch / Wheel / Double-Click
+  const ptrs2D = new Map();
+  let lastPinch2D = null;
+
+  canvas2D.addEventListener("pointerdown", (e) => {
+    canvas2D.setPointerCapture(e.pointerId);
+    ptrs2D.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    lastPinch2D = null;
+  });
+
+  canvas2D.addEventListener("pointermove", (e) => {
+    if (!ptrs2D.has(e.pointerId)) return;
+    const prev = ptrs2D.get(e.pointerId);
+    const dx = e.clientX - prev.x;
+    const dy = e.clientY - prev.y;
+    prev.x = e.clientX;
+    prev.y = e.clientY;
+
+    if (ptrs2D.size === 2) {
+      const pts = Array.from(ptrs2D.values());
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      const rect = canvas2D.getBoundingClientRect();
+      const midX = (pts[0].x + pts[1].x) * 0.5 - rect.left;
+      const midY = (pts[0].y + pts[1].y) * 0.5 - rect.top;
+      if (lastPinch2D !== null && dist > 10) {
+        zoom2DAt(dist / lastPinch2D, midX, midY);
+      }
+      lastPinch2D = dist;
+      return;
+    }
+
+    if (Math.abs(dx) > 0 || Math.abs(dy) > 0) {
+      cam2D.autoFit = false;
+      cam2D.panX += dx;
+      cam2D.panY += dy;
+      drawAll();
+    }
+  });
+
+  const endPtr2D = (e) => {
+    ptrs2D.delete(e.pointerId);
+    lastPinch2D = null;
+  };
+  canvas2D.addEventListener("pointerup", endPtr2D);
+  canvas2D.addEventListener("pointercancel", endPtr2D);
+
+  canvas2D.addEventListener("dblclick", () => {
+    cam2D.autoFit = true;
+    drawAll();
+  });
+
+  canvas2D.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+    const rect = canvas2D.getBoundingClientRect();
+    zoom2DAt(factor, e.clientX - rect.left, e.clientY - rect.top);
+  }, { passive: false });
+
+  // =========================================================================
+  // 10. UI BINDINGS & READOUTS
+  // =========================================================================
+  let badgeTimer = null;
+  function flashConstraintBadge() {
+    const badge = document.getElementById("constraintBadge");
+    badge.classList.add("visible");
+    clearTimeout(badgeTimer);
+    badgeTimer = setTimeout(() => badge.classList.remove("visible"), 2200);
+  }
+
+  function syncSlidersFromState() {
+    document.getElementById("sliderTL").value = state.TL;
+    document.getElementById("valTL").textContent = `${state.TL} mm`;
+    document.getElementById("sliderTheta").value = state.theta;
+    document.getElementById("valTheta").textContent = `${state.theta}°`;
+    document.getElementById("sliderPhi").value = state.phi;
+    document.getElementById("valPhi").textContent = `${state.phi}°`;
+    document.getElementById("sliderHA").value = state.hA;
+    document.getElementById("valHA").textContent = `${state.hA}`;
+    document.getElementById("sliderDA").value = state.dA;
+    document.getElementById("valDA").textContent = `${state.dA}`;
+  }
+
+  function sync3DIn2DUI() {
+    document.getElementById("chk3DIn2D").checked = state.show3DIn2D;
+    const btn = document.getElementById("btnToggle3DIn2D");
+    btn.textContent = state.show3DIn2D ? "3D Line in 2D: ON" : "3D Line in 2D: OFF";
+    btn.classList.toggle("btn-amber-active", state.show3DIn2D);
+  }
+
+  function updateReadouts(g) {
+    const aStr = g.alpha !== null ? `${g.alpha.toFixed(1)}°` : "Pt";
+    const bStr = g.beta  !== null ? `${g.beta.toFixed(1)}°`  : "Pt";
+
+    document.getElementById("outTL").textContent = `${g.TL.toFixed(1)} mm`;
+    document.getElementById("outEL").textContent = `${g.EL.toFixed(1)} mm`;
+    document.getElementById("outPL").textContent = `${g.PL.toFixed(1)} mm`;
+    document.getElementById("outAlphaBeta").textContent = `${aStr} / ${bStr}`;
+    document.getElementById("outEndB").textContent = `hB = ${(g.hA + g.dz).toFixed(1)} mm, dB = ${(g.dA + g.dy).toFixed(1)} mm`;
+
+    // Compact live chips in dock header bar
+    document.getElementById("chipTL").textContent = `TL ${g.TL}`;
+    document.getElementById("chipAngles").textContent = `θ ${g.theta}° | φ ${g.phi}°`;
+    document.getElementById("chipEL").textContent = `FV ${g.EL.toFixed(1)} (α ${aStr})`;
+    document.getElementById("chipPL").textContent = `TV ${g.PL.toFixed(1)} (β ${bStr})`;
+
+    let summary = "";
+    if (g.isParHP && g.isParVP) {
+      summary = "Parallel to both HP and VP: Front View (a'b') and Top View (ab) both show True Length parallel to XY.";
+    } else if (g.isPerpHP) {
+      summary = "Perpendicular to HP & parallel to VP: Front View shows True Length vertical; Top View is point b(a).";
+    } else if (g.isPerpVP) {
+      summary = "Perpendicular to VP & parallel to HP: Top View shows True Length vertical; Front View is point b'(a').";
+    } else if (g.isParVP) {
+      summary = `Inclined ${g.theta}° to HP & parallel to VP: Front View shows True Length at θ; Top View is foreshortened parallel to XY.`;
+    } else if (g.isParHP) {
+      summary = `Inclined ${g.phi}° to VP & parallel to HP: Top View shows True Length at φ; Front View is foreshortened parallel to XY.`;
+    } else if (g.isProfile) {
+      summary = `Profile Plane (θ + φ = 90°): Both Front View a'b' and Top View ab lie vertically along the same end projector (α = β = 90°).`;
+    } else {
+      summary = `Inclined to both HP (${g.theta}°) and VP (${g.phi}°): Both views foreshortened with apparent angles α = ${aStr}, β = ${bStr}.`;
+    }
+    document.getElementById("conditionSummary").textContent = summary;
+  }
+
+  // Compact Dock Collapse & Tabs
+  function refreshCanvases() {
+    setTimeout(resizeAllCanvases, 25);
+  }
+
+  function setDockCollapsed(collapsed) {
+    state.dockCollapsed = collapsed;
+    document.getElementById("bottomDock").classList.toggle("collapsed", state.dockCollapsed);
+    document.getElementById("dockChevron").textContent = state.dockCollapsed ? "▲" : "▼";
+    document.getElementById("btnHeaderDock").textContent = state.dockCollapsed ? "▲ Controls" : "▼ Controls";
+    refreshCanvases();
+  }
+
+  function toggleDock() {
+    setDockCollapsed(!state.dockCollapsed);
+  }
+
+  document.getElementById("btnDockCollapse").addEventListener("click", (e) => {
+    e.stopPropagation();
+    toggleDock();
+  });
+  document.getElementById("btnHeaderDock").addEventListener("click", toggleDock);
+  document.getElementById("dockBar").addEventListener("click", (e) => {
+    if (e.target.closest("button, select")) return;
+    toggleDock();
+  });
+
+  document.getElementById("dockTabs").addEventListener("click", (e) => {
+    const tab = e.target.closest(".dock-tab");
+    if (!tab) return;
+    const target = tab.dataset.tab;
+    document.querySelectorAll(".dock-tab").forEach(t => t.classList.toggle("active", t === tab));
+    document.querySelectorAll(".dock-pane").forEach(p => p.classList.toggle("active", p.id === `pane-${target}`));
+    if (state.dockCollapsed) setDockCollapsed(false);
+    else refreshCanvases();
+  });
+
+  // Slider Listeners
+  document.getElementById("sliderTL").addEventListener("input", (e) => {
+    state.TL = +e.target.value;
+    syncSlidersFromState();
+    drawAll();
+  });
+  document.getElementById("sliderTheta").addEventListener("input", (e) => {
+    state.theta = +e.target.value;
+    if (state.theta + state.phi > 90) {
+      state.phi = 90 - state.theta;
+      flashConstraintBadge();
+    }
+    syncSlidersFromState();
+    drawAll();
+  });
+  document.getElementById("sliderPhi").addEventListener("input", (e) => {
+    state.phi = +e.target.value;
+    if (state.theta + state.phi > 90) {
+      state.theta = 90 - state.phi;
+      flashConstraintBadge();
+    }
+    syncSlidersFromState();
+    drawAll();
+  });
+  document.getElementById("sliderHA").addEventListener("input", (e) => {
+    state.hA = +e.target.value;
+    syncSlidersFromState();
+    drawAll();
+  });
+  document.getElementById("sliderDA").addEventListener("input", (e) => {
+    state.dA = +e.target.value;
+    syncSlidersFromState();
+    drawAll();
+  });
+  document.getElementById("sliderUnfold").addEventListener("input", (e) => {
+    state.unfoldPlaying = false;
+    state.unfold = +e.target.value;
+    document.getElementById("valUnfold").textContent = `${state.unfold}°`;
+    document.getElementById("btnPlayUnfold").textContent = state.unfold >= 90 ? "↺ Fold" : "▶ Unfold";
+    drawAll();
+  });
+  document.getElementById("btnPlayUnfold").addEventListener("click", () => {
+    if (state.unfold >= 89) {
+      state.unfold = 0;
+      state.unfoldPlaying = false;
+      document.getElementById("sliderUnfold").value = 0;
+      document.getElementById("valUnfold").textContent = "0°";
+      document.getElementById("btnPlayUnfold").textContent = "▶ Unfold";
+      drawAll();
+    } else {
+      state.unfoldPlaying = !state.unfoldPlaying;
+      document.getElementById("btnPlayUnfold").textContent = state.unfoldPlaying ? "⏸ Pause" : "▶ Unfold";
+    }
+  });
+  document.getElementById("sliderOpacity").addEventListener("input", (e) => {
+    state.opacity = (+e.target.value) / 100;
+    document.getElementById("valOpacity").textContent = `${e.target.value}%`;
+    drawAll();
+  });
+
+  // Presets (synced between Presets tab & compact dock dropdown)
+  function applyPreset(key) {
+    const p = PRESETS[key];
+    if (!p) return;
+    Object.assign(state, p);
+    document.querySelectorAll(".preset-btn").forEach(b => b.classList.toggle("active", b.dataset.preset === key));
+    document.getElementById("quickPresetSelect").value = key;
+    cam2D.autoFit = true;
+    syncSlidersFromState();
+    drawAll();
+  }
+
+  document.getElementById("presetsGrid").addEventListener("click", (e) => {
+    const btn = e.target.closest(".preset-btn");
+    if (!btn) return;
+    applyPreset(btn.dataset.preset);
+  });
+
+  document.getElementById("quickPresetSelect").addEventListener("change", (e) => {
+    applyPreset(e.target.value);
+  });
+
+  // Display Toggles
+  const bindChk = (id, key) => {
+    document.getElementById(id).addEventListener("change", (e) => {
+      state[key] = e.target.checked;
+      drawAll();
+    });
+  };
+  bindChk("chkLabels", "showLabels");
+  bindChk("chkConstruction", "showConstruction");
+  bindChk("chkDimensions", "showDimensions");
+  bindChk("chkProjectors", "showProjectors");
+  bindChk("chkRotated3D", "showRotated3D");
+  bindChk("chkTraces", "showTraces");
+
+  // 3D Line in 2D Toggle (Toolbar button + Dock checkbox synced)
+  document.getElementById("chk3DIn2D").addEventListener("change", (e) => {
+    state.show3DIn2D = e.target.checked;
+    cam2D.autoFit = true;
+    sync3DIn2DUI();
+    drawAll();
+  });
+  document.getElementById("btnToggle3DIn2D").addEventListener("click", () => {
+    state.show3DIn2D = !state.show3DIn2D;
+    cam2D.autoFit = true;
+    sync3DIn2DUI();
+    drawAll();
+  });
+
+  // Layout Modes
+  function setLayout(mode) {
+    state.layout = mode;
+    document.getElementById("card3D").classList.toggle("hidden", mode === "2d");
+    document.getElementById("card2D").classList.toggle("hidden", mode === "3d");
+    document.getElementById("modeSplit").classList.toggle("active", mode === "split");
+    document.getElementById("mode3D").classList.toggle("active", mode === "3d");
+    document.getElementById("mode2D").classList.toggle("active", mode === "2d");
+    refreshCanvases();
+  }
+  document.getElementById("modeSplit").addEventListener("click", () => setLayout("split"));
+  document.getElementById("mode3D").addEventListener("click", () => setLayout("3d"));
+  document.getElementById("mode2D").addEventListener("click", () => setLayout("2d"));
+
+  // 3D Camera Presets
+  document.getElementById("camIso").addEventListener("click",   () => setCameraPreset(-36, 24, 1.0));
+  document.getElementById("camFront").addEventListener("click", () => setCameraPreset(0, 0, 1.05));
+  document.getElementById("camTop").addEventListener("click",   () => setCameraPreset(0, 88, 1.05));
+  document.getElementById("camSide").addEventListener("click",  () => setCameraPreset(-90, 0, 1.05));
+  document.getElementById("camReset").addEventListener("click", () => setCameraPreset(-36, 24, 1.0));
+
+  // 2D Zoom Buttons (Center-Anchored) & Auto-Fit
+  document.getElementById("btn2DZoomIn").addEventListener("click", () => {
+    zoom2DAt(1.22, size2D.w * 0.5, size2D.h * 0.5);
+  });
+  document.getElementById("btn2DZoomOut").addEventListener("click", () => {
+    zoom2DAt(1 / 1.22, size2D.w * 0.5, size2D.h * 0.5);
+  });
+  document.getElementById("btn2DFit").addEventListener("click", () => {
+    cam2D.autoFit = true;
+    drawAll();
+  });
+
+  // Step-by-Step Animator
+  let stepInterval = null;
+  function updateStepUI() {
+    document.getElementById("stepPill").textContent = `Step ${state.step} / 6`;
+    document.getElementById("stepCaption").textContent = STEP_CAPTIONS[state.step];
+    drawAll();
+  }
+  document.getElementById("btnStepPrev").addEventListener("click", () => {
+    state.step = Math.max(1, state.step - 1);
+    updateStepUI();
+  });
+  document.getElementById("btnStepNext").addEventListener("click", () => {
+    state.step = Math.min(6, state.step + 1);
+    updateStepUI();
+  });
+  document.getElementById("btnStepPlay").addEventListener("click", () => {
+    const btn = document.getElementById("btnStepPlay");
+    if (stepInterval) {
+      clearInterval(stepInterval);
+      stepInterval = null;
+      btn.textContent = "▶ Play";
+    } else {
+      if (state.step === 6) state.step = 1;
+      updateStepUI();
+      btn.textContent = "⏸ Pause";
+      stepInterval = setInterval(() => {
+        if (state.step < 6) {
+          state.step++;
+          updateStepUI();
+        } else {
+          clearInterval(stepInterval);
+          stepInterval = null;
+          btn.textContent = "▶ Play";
+        }
+      }, 1400);
+    }
+  });
+
+  // Export High-Res PNG
+  document.getElementById("btnExportPNG").addEventListener("click", () => {
+    const exp = document.createElement("canvas");
+    const pad = 24;
+    const headerH = 54;
+    const show3 = state.layout !== "2d";
+    const show2 = state.layout !== "3d";
+    const w3 = show3 ? canvas3D.width : 0;
+    const w2 = show2 ? canvas2D.width : 0;
+    const maxH = Math.max(show3 ? canvas3D.height : 0, show2 ? canvas2D.height : 0);
+    const gap = (show3 && show2) ? 20 : 0;
+
+    exp.width = w3 + w2 + gap + pad * 2;
+    exp.height = maxH + headerH + pad * 2;
+    const ectx = exp.getContext("2d");
+
+    ectx.fillStyle = "#ffffff";
+    ectx.fillRect(0, 0, exp.width, exp.height);
+
+    ectx.fillStyle = "#0f172a";
+    ectx.font = "bold 22px -apple-system, BlinkMacSystemFont, sans-serif";
+    ectx.fillText("Projection of Straight Lines (First-Angle Projection)", pad, 34);
+
+    ectx.fillStyle = "#475569";
+    ectx.font = "600 14px monospace";
+    ectx.fillText(`TL=${state.TL}mm  |  θ=${state.theta}°  |  φ=${state.phi}°  |  hA=${state.hA}mm  |  dA=${state.dA}mm`, pad, 56);
+
+    if (show3) ectx.drawImage(canvas3D, pad, headerH + pad);
+    if (show2) ectx.drawImage(canvas2D, pad + w3 + gap, headerH + pad);
+
+    const link = document.createElement("a");
+    link.download = `projection_of_lines_T${state.theta}_P${state.phi}.png`;
+    link.href = exp.toDataURL("image/png");
+    link.click();
+
+    const toast = document.getElementById("toast");
+    toast.classList.add("show");
+    setTimeout(() => toast.classList.remove("show"), 2000);
+  });
+
+  // Safe Initialization (runs reliably whether load already fired or not)
+  let initialized = false;
+  function initApp() {
+    if (initialized) return;
+    initialized = true;
+    syncSlidersFromState();
+    sync3DIn2DUI();
+    resizeAllCanvases();
+    requestAnimationFrame(() => {
+      resizeAllCanvases();
+      tick();
+    });
+  }
+
+  window.addEventListener("load", initApp);
+  if (document.readyState === "complete" || document.readyState === "interactive") {
+    initApp();
+  }
+})();
+</script>
+</body>
+</html>
