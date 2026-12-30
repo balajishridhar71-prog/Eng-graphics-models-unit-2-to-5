@@ -175,15 +175,15 @@
   <!-- ==================== COMPACT COLLAPSIBLE BOTTOM CONTROL BAR ==================== -->
   <footer id="bottomDock" class="bg-white border-t border-slate-200 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] shrink-0 z-30 transition-all">
     <!-- Tab Header Row -->
-    <div class="flex items-center justify-between px-2.5 py-1.5 border-b border-slate-100 bg-slate-50/80">
-      <div class="flex items-center gap-1 overflow-x-auto dock-scroll">
-        <button data-tab="solid" class="dock-tab px-3 py-1 rounded-md text-xs font-semibold bg-blue-600 text-white shadow-sm transition whitespace-nowrap">Solid</button>
-        <button data-tab="section" class="dock-tab px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-200/70 transition whitespace-nowrap">Section Plane</button>
-        <button data-tab="steps" class="dock-tab px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-200/70 transition whitespace-nowrap">Steps (1–6)</button>
-        <button data-tab="display" class="dock-tab px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-200/70 transition whitespace-nowrap">Display</button>
+    <div class="flex items-center justify-between gap-2 px-3 py-2 border-b border-slate-200 bg-slate-50/90">
+      <div class="flex items-center gap-1.5 overflow-x-auto dock-scroll">
+        <button data-tab="solid" class="dock-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white shadow-sm transition whitespace-nowrap">Solid</button>
+        <button data-tab="section" class="dock-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-200/70 transition whitespace-nowrap">Section Plane</button>
+        <button data-tab="steps" class="dock-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-200/70 transition whitespace-nowrap">Steps (1–6)</button>
+        <button data-tab="display" class="dock-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-200/70 transition whitespace-nowrap">Display</button>
       </div>
       <button id="btnToggleDock" title="Collapse / Expand Controls"
-        class="ml-2 px-2 py-1 rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-200/80 flex items-center gap-1 shrink-0 transition">
+        class="ml-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 flex items-center gap-1 shrink-0 transition">
         <span id="dockToggleText" class="hidden sm:inline">Hide</span>
         <svg id="dockToggleIcon" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
@@ -192,14 +192,14 @@
     </div>
 
     <!-- Tab Panels Container -->
-    <div id="dockBody" class="px-3 py-2.5 max-h-44 overflow-y-auto dock-scroll bg-white">
+    <div id="dockBody" class="px-3.5 py-3 max-h-60 overflow-y-auto dock-scroll bg-white">
 
       <!-- TAB 1: SOLID -->
-      <div id="tab-solid" class="tab-panel grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-center">
+      <div id="tab-solid" class="tab-panel grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-stretch">
         <!-- Solid Type -->
-        <div class="flex flex-col gap-1">
-          <label class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Solid Type</label>
-          <select id="selSolidType" class="w-full h-8 px-2.5 rounded-lg border border-slate-300 bg-slate-50 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex flex-col justify-between gap-1.5 min-w-0">
+          <label for="selSolidType" class="text-[11px] font-semibold text-slate-600 uppercase tracking-wide">Solid Type</label>
+          <select id="selSolidType" class="w-full h-9 px-2.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
             <option value="square_prism">Square Prism</option>
             <option value="hex_prism">Hexagonal Prism</option>
             <option value="square_pyramid" selected>Square Pyramid</option>
@@ -210,85 +210,85 @@
         </div>
 
         <!-- Base Side / Diameter -->
-        <div class="flex flex-col gap-1">
-          <div class="flex justify-between items-center">
-            <label id="lblBaseSize" class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Base Side (mm)</label>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex flex-col justify-between gap-2 min-w-0">
+          <div class="flex justify-between items-center gap-2">
+            <label id="lblBaseSize" for="rngBaseSize" class="text-[11px] font-semibold text-slate-600 uppercase tracking-wide truncate">Base Side (mm)</label>
             <input id="numBaseSize" type="number" min="20" max="80" step="1" value="40"
-              class="w-14 h-6 px-1.5 text-right font-mono-num text-xs font-semibold rounded border border-slate-300 bg-slate-50 text-slate-800" />
+              class="w-16 h-7 px-2 text-right font-mono-num text-xs font-semibold rounded-md border border-slate-300 bg-white text-slate-800 shrink-0" />
           </div>
           <input id="rngBaseSize" type="range" min="20" max="80" step="1" value="40" class="w-full" />
         </div>
 
         <!-- Axis Height -->
-        <div class="flex flex-col gap-1">
-          <div class="flex justify-between items-center">
-            <label class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Axis Height (mm)</label>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex flex-col justify-between gap-2 min-w-0">
+          <div class="flex justify-between items-center gap-2">
+            <label for="rngHeight" class="text-[11px] font-semibold text-slate-600 uppercase tracking-wide truncate">Axis Height (mm)</label>
             <input id="numHeight" type="number" min="40" max="120" step="1" value="70"
-              class="w-14 h-6 px-1.5 text-right font-mono-num text-xs font-semibold rounded border border-slate-300 bg-slate-50 text-slate-800" />
+              class="w-16 h-7 px-2 text-right font-mono-num text-xs font-semibold rounded-md border border-slate-300 bg-white text-slate-800 shrink-0" />
           </div>
           <input id="rngHeight" type="range" min="40" max="120" step="1" value="70" class="w-full" />
         </div>
 
         <!-- Base Rotation Angle -->
-        <div class="flex flex-col gap-1">
-          <div class="flex justify-between items-center">
-            <label class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Base Rot. to VP (°)</label>
-            <div class="flex items-center gap-1">
-              <button id="btnRotEdgeVP" class="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-slate-100 hover:bg-blue-100 text-slate-700 border border-slate-200 transition">Edge || VP</button>
-              <button id="btnRotEqual" class="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-slate-100 hover:bg-blue-100 text-slate-700 border border-slate-200 transition">Equal</button>
-              <input id="numRotAngle" type="number" min="0" max="90" step="1" value="0"
-                class="w-12 h-6 px-1 text-right font-mono-num text-xs font-semibold rounded border border-slate-300 bg-slate-50 text-slate-800" />
-            </div>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex flex-col justify-between gap-1.5 min-w-0">
+          <div class="flex justify-between items-center gap-2">
+            <label for="rngRotAngle" class="text-[11px] font-semibold text-slate-600 uppercase tracking-wide truncate">Base Rot. to VP (°)</label>
+            <input id="numRotAngle" type="number" min="0" max="90" step="1" value="0"
+              class="w-14 h-7 px-1.5 text-right font-mono-num text-xs font-semibold rounded-md border border-slate-300 bg-white text-slate-800 shrink-0" />
           </div>
           <input id="rngRotAngle" type="range" min="0" max="90" step="1" value="0" class="w-full" />
+          <div class="flex items-center gap-1.5 pt-0.5">
+            <button id="btnRotEdgeVP" class="flex-1 px-2 py-1 text-[10.5px] font-semibold rounded-md bg-white hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300 text-slate-700 border border-slate-200 transition whitespace-nowrap">Edge || VP</button>
+            <button id="btnRotEqual" class="flex-1 px-2 py-1 text-[10.5px] font-semibold rounded-md bg-white hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300 text-slate-700 border border-slate-200 transition whitespace-nowrap">Equal</button>
+          </div>
         </div>
       </div>
 
       <!-- TAB 2: SECTION PLANE -->
-      <div id="tab-section" class="tab-panel hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-center">
+      <div id="tab-section" class="tab-panel hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2.5 items-stretch">
         <!-- Cut Angle Theta -->
-        <div class="flex flex-col gap-1">
-          <div class="flex justify-between items-center">
-            <label class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Angle θ to HP (°)</label>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex flex-col justify-between gap-2 min-w-0">
+          <div class="flex justify-between items-center gap-2">
+            <label for="rngCutAngle" class="text-[11px] font-semibold text-slate-600 uppercase tracking-wide truncate">Angle θ to HP (°)</label>
             <input id="numCutAngle" type="number" min="0" max="75" step="1" value="45"
-              class="w-14 h-6 px-1.5 text-right font-mono-num text-xs font-semibold rounded border border-slate-300 bg-slate-50 text-slate-800" />
+              class="w-14 h-7 px-1.5 text-right font-mono-num text-xs font-semibold rounded-md border border-slate-300 bg-white text-slate-800 shrink-0" />
           </div>
           <input id="rngCutAngle" type="range" min="0" max="75" step="1" value="45" class="w-full" />
         </div>
 
         <!-- Cut Height z_c -->
-        <div class="flex flex-col gap-1">
-          <div class="flex justify-between items-center">
-            <label class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Cut Height z_c (mm)</label>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex flex-col justify-between gap-2 min-w-0">
+          <div class="flex justify-between items-center gap-2">
+            <label for="rngCutHeight" class="text-[11px] font-semibold text-slate-600 uppercase tracking-wide truncate">Cut Height z_c (mm)</label>
             <input id="numCutHeight" type="number" min="5" max="70" step="1" value="35"
-              class="w-14 h-6 px-1.5 text-right font-mono-num text-xs font-semibold rounded border border-slate-300 bg-slate-50 text-slate-800" />
+              class="w-14 h-7 px-1.5 text-right font-mono-num text-xs font-semibold rounded-md border border-slate-300 bg-white text-slate-800 shrink-0" />
           </div>
           <input id="rngCutHeight" type="range" min="5" max="70" step="1" value="35" class="w-full" />
         </div>
 
         <!-- Explode / Lift Cut Piece -->
-        <div class="flex flex-col gap-1">
-          <div class="flex justify-between items-center">
-            <label class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Explode / Lift (mm)</label>
-            <span id="valExplode" class="font-mono-num text-xs font-semibold text-blue-600">0 mm</span>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex flex-col justify-between gap-2 min-w-0">
+          <div class="flex justify-between items-center gap-2">
+            <label for="rngExplode" class="text-[11px] font-semibold text-slate-600 uppercase tracking-wide truncate">Explode / Lift</label>
+            <span id="valExplode" class="font-mono-num text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded shrink-0">0 mm</span>
           </div>
           <input id="rngExplode" type="range" min="0" max="55" step="1" value="0" class="w-full" />
         </div>
 
         <!-- Removed Piece Opacity -->
-        <div class="flex flex-col gap-1">
-          <div class="flex justify-between items-center">
-            <label class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Removed Opacity</label>
-            <span id="valRemovedOp" class="font-mono-num text-xs font-semibold text-slate-700">25%</span>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex flex-col justify-between gap-2 min-w-0">
+          <div class="flex justify-between items-center gap-2">
+            <label for="rngRemovedOp" class="text-[11px] font-semibold text-slate-600 uppercase tracking-wide truncate">Removed Opacity</label>
+            <span id="valRemovedOp" class="font-mono-num text-xs font-bold text-slate-700 bg-white border border-slate-200 px-1.5 py-0.5 rounded shrink-0">25%</span>
           </div>
           <input id="rngRemovedOp" type="range" min="0" max="100" step="1" value="25" class="w-full" />
         </div>
 
         <!-- Retained Solid Opacity -->
-        <div class="flex flex-col gap-1">
-          <div class="flex justify-between items-center">
-            <label class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Solid Opacity</label>
-            <span id="valSolidOp" class="font-mono-num text-xs font-semibold text-slate-700">95%</span>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex flex-col justify-between gap-2 min-w-0">
+          <div class="flex justify-between items-center gap-2">
+            <label for="rngSolidOp" class="text-[11px] font-semibold text-slate-600 uppercase tracking-wide truncate">Solid Opacity</label>
+            <span id="valSolidOp" class="font-mono-num text-xs font-bold text-slate-700 bg-white border border-slate-200 px-1.5 py-0.5 rounded shrink-0">95%</span>
           </div>
           <input id="rngSolidOp" type="range" min="10" max="100" step="1" value="95" class="w-full" />
         </div>
@@ -296,38 +296,43 @@
 
       <!-- TAB 3: STEPS (1-6) -->
       <div id="tab-steps" class="tab-panel hidden flex flex-col gap-2">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5">
-            <button id="btnStepPrev" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">◀ Prev</button>
-            <button id="btnStepPlay" class="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-xs font-semibold text-white shadow-sm transition">▶ Play</button>
-            <button id="btnStepNext" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">Next ▶</button>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btnStepPrev" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition whitespace-nowrap">◀ Prev</button>
+            <button id="btnStepPlay" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-xs font-semibold text-white shadow-sm transition whitespace-nowrap">▶ Play</button>
+            <button id="btnStepNext" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition whitespace-nowrap">Next ▶</button>
           </div>
-          <div class="flex items-center gap-1">
-            <button data-step="1" class="step-pill w-7 h-7 rounded-lg text-xs font-bold border transition">1</button>
-            <button data-step="2" class="step-pill w-7 h-7 rounded-lg text-xs font-bold border transition">2</button>
-            <button data-step="3" class="step-pill w-7 h-7 rounded-lg text-xs font-bold border transition">3</button>
-            <button data-step="4" class="step-pill w-7 h-7 rounded-lg text-xs font-bold border transition">4</button>
-            <button data-step="5" class="step-pill w-7 h-7 rounded-lg text-xs font-bold border transition">5</button>
-            <button data-step="6" class="step-pill w-7 h-7 rounded-lg text-xs font-bold border transition">6</button>
+          <div class="flex items-center gap-1 shrink-0">
+            <button data-step="1" class="step-pill w-8 h-8 rounded-lg text-xs font-bold border transition">1</button>
+            <button data-step="2" class="step-pill w-8 h-8 rounded-lg text-xs font-bold border transition">2</button>
+            <button data-step="3" class="step-pill w-8 h-8 rounded-lg text-xs font-bold border transition">3</button>
+            <button data-step="4" class="step-pill w-8 h-8 rounded-lg text-xs font-bold border transition">4</button>
+            <button data-step="5" class="step-pill w-8 h-8 rounded-lg text-xs font-bold border transition">5</button>
+            <button data-step="6" class="step-pill w-8 h-8 rounded-lg text-xs font-bold border transition">6</button>
           </div>
-          <p id="stepDescription" class="text-xs font-medium text-slate-700 bg-blue-50 border border-blue-100 px-2.5 py-1 rounded-lg flex-1 min-w-[200px]">
+          <p id="stepDescription" class="text-xs font-medium text-slate-700 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-lg flex-1 min-w-[220px]">
             Step 6: Draw Auxiliary Line X1Y1 || VT &amp; Construct Hatched True Shape of Section
           </p>
         </div>
       </div>
 
       <!-- TAB 4: DISPLAY TOGGLES -->
-      <div id="tab-display" class="tab-panel hidden flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-slate-700">
-        <label class="flex items-center gap-1.5 cursor-pointer"><input id="chkProjectors" type="checkbox" checked class="rounded text-blue-600" /> 2D Projectors</label>
-        <label class="flex items-center gap-1.5 cursor-pointer"><input id="chkTrueShape" type="checkbox" checked class="rounded text-blue-600" /> True Shape</label>
-        <label class="flex items-center gap-1.5 cursor-pointer"><input id="chkLabels" type="checkbox" checked class="rounded text-blue-600" /> 2D Labels</label>
-        <label class="flex items-center gap-1.5 cursor-pointer"><input id="chkDimensions" type="checkbox" checked class="rounded text-blue-600" /> Dimensions</label>
-        <label class="flex items-center gap-1.5 cursor-pointer"><input id="chkHatching" type="checkbox" checked class="rounded text-blue-600" /> 45° Hatching</label>
-        <span class="text-slate-300 hidden sm:inline">|</span>
-        <label class="flex items-center gap-1.5 cursor-pointer"><input id="chk3DPlanes" type="checkbox" checked class="rounded text-blue-600" /> 3D HP/VP Planes</label>
-        <label class="flex items-center gap-1.5 cursor-pointer"><input id="chk3DProjectors" type="checkbox" class="rounded text-blue-600" /> 3D Projectors</label>
-        <label class="flex items-center gap-1.5 cursor-pointer"><input id="chk3DLabels" type="checkbox" checked class="rounded text-blue-600" /> 3D Labels</label>
-        <label class="flex items-center gap-1.5 cursor-pointer"><input id="chkHaptics" type="checkbox" checked class="rounded text-blue-600" /> Haptics</label>
+      <div id="tab-display" class="tab-panel hidden flex flex-wrap items-center gap-3 text-xs font-medium text-slate-700">
+        <div class="flex flex-wrap items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl p-2">
+          <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">2D Sheet</span>
+          <label class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-blue-300 cursor-pointer whitespace-nowrap"><input id="chkProjectors" type="checkbox" checked class="rounded text-blue-600" /> Projectors</label>
+          <label class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-blue-300 cursor-pointer whitespace-nowrap"><input id="chkTrueShape" type="checkbox" checked class="rounded text-blue-600" /> True Shape</label>
+          <label class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-blue-300 cursor-pointer whitespace-nowrap"><input id="chkLabels" type="checkbox" checked class="rounded text-blue-600" /> Labels</label>
+          <label class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-blue-300 cursor-pointer whitespace-nowrap"><input id="chkDimensions" type="checkbox" checked class="rounded text-blue-600" /> Dimensions</label>
+          <label class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-blue-300 cursor-pointer whitespace-nowrap"><input id="chkHatching" type="checkbox" checked class="rounded text-blue-600" /> 45° Hatching</label>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl p-2">
+          <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-1">3D &amp; Audio</span>
+          <label class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-blue-300 cursor-pointer whitespace-nowrap"><input id="chk3DPlanes" type="checkbox" checked class="rounded text-blue-600" /> HP/VP Planes</label>
+          <label class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-blue-300 cursor-pointer whitespace-nowrap"><input id="chk3DProjectors" type="checkbox" class="rounded text-blue-600" /> Projectors</label>
+          <label class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-blue-300 cursor-pointer whitespace-nowrap"><input id="chk3DLabels" type="checkbox" checked class="rounded text-blue-600" /> Labels</label>
+          <label class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-blue-300 cursor-pointer whitespace-nowrap"><input id="chkHaptics" type="checkbox" checked class="rounded text-blue-600" /> Haptics</label>
+        </div>
       </div>
 
     </div>
@@ -1743,12 +1748,13 @@
         tab.addEventListener('click', () => {
           const target = tab.dataset.tab;
           document.querySelectorAll('.dock-tab').forEach(t => {
-            t.className = 'dock-tab px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-200/70 transition whitespace-nowrap';
+            t.className = 'dock-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-200/70 transition whitespace-nowrap';
           });
-          tab.className = 'dock-tab px-3 py-1 rounded-md text-xs font-semibold bg-blue-600 text-white shadow-sm transition whitespace-nowrap';
+          tab.className = 'dock-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white shadow-sm transition whitespace-nowrap';
           document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
           document.getElementById('tab-' + target).classList.remove('hidden');
           if (state.dockCollapsed) toggleDock();
+          else setTimeout(() => { resize2D(); resize3D(); }, 30);
         });
       });
 

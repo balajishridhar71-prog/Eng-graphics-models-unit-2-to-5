@@ -380,18 +380,18 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 4px 10px;
+    padding: 6px 12px;
     background: var(--bg-subtle);
     border-bottom: 1px solid var(--border);
     user-select: none;
     flex-wrap: wrap;
-    min-height: 34px;
+    min-height: 40px;
   }
 
   .dock-bar-left {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     flex-wrap: wrap;
   }
 
@@ -400,7 +400,7 @@
     align-items: center;
     background: var(--bg-app);
     border: 1px solid var(--border);
-    border-radius: 7px;
+    border-radius: 8px;
     padding: 2px;
     gap: 2px;
   }
@@ -409,10 +409,10 @@
     border: none;
     background: transparent;
     color: var(--text-muted);
-    font-size: 11px;
+    font-size: 11.5px;
     font-weight: 600;
-    padding: 3px 9px;
-    border-radius: 5px;
+    padding: 4px 11px;
+    border-radius: 6px;
     cursor: pointer;
     transition: all 0.15s ease;
     white-space: nowrap;
@@ -420,51 +420,59 @@
 
   .dock-tab:hover {
     color: var(--text-main);
+    background: rgba(255, 255, 255, 0.6);
   }
 
   .dock-tab.active {
-    background: var(--bg-panel);
-    color: var(--vp-blue);
+    background: var(--vp-blue);
+    color: #ffffff;
     box-shadow: var(--shadow-sm);
   }
 
   .quick-preset-select {
     font-family: var(--font-sans);
-    font-size: 11px;
+    font-size: 11.5px;
     font-weight: 600;
     color: var(--text-main);
     background: var(--bg-panel);
     border: 1px solid var(--border-strong);
-    border-radius: 6px;
-    padding: 3px 6px;
+    border-radius: 7px;
+    padding: 4px 8px;
     cursor: pointer;
     outline: none;
-    max-width: 175px;
+    max-width: 205px;
+  }
+
+  .quick-preset-select:focus {
+    border-color: var(--vp-blue);
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
   }
 
   .dock-bar-right {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     flex-wrap: wrap;
   }
 
   .dock-quick-stats {
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
     flex-wrap: wrap;
   }
 
   .stat-chip {
     font-family: var(--font-mono);
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 700;
-    padding: 2px 6px;
-    border-radius: 99px;
+    padding: 2px 7px;
+    border-radius: 6px;
     background: #fff;
     border: 1px solid var(--border);
     color: var(--text-main);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
   .stat-chip.blue  { color: var(--vp-blue); border-color: #bfdbfe; background: var(--vp-blue-soft); }
@@ -472,10 +480,22 @@
   .stat-chip.amber { color: #c2410c; border-color: #fed7aa; background: var(--line-amber-soft); }
 
   .dock-body {
-    padding: 7px 12px;
-    max-height: 115px;
+    padding: 10px 14px;
+    max-height: 220px;
     overflow-y: auto;
     overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+  }
+
+  .dock-body::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .dock-body::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 999px;
   }
 
   .bottom-dock.collapsed .dock-body {
@@ -494,26 +514,39 @@
     display: block;
   }
 
-  /* Compact Single-Row Sliders Strip */
+  /* Spacious Card-Based Sliders Strip */
   .sliders-strip {
     display: grid;
-    grid-template-columns: repeat(5, minmax(110px, 1fr));
+    grid-template-columns: repeat(5, minmax(145px, 1fr));
     gap: 10px;
-    align-items: center;
+    align-items: stretch;
   }
 
   .control-row {
     margin-bottom: 0;
     min-width: 0;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+    transition: border-color 0.15s ease;
+  }
+
+  .control-row:hover,
+  .control-row:focus-within {
+    border-color: #93c5fd;
   }
 
   .control-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 2px;
-    font-size: 11px;
-    gap: 4px;
+    font-size: 11.5px;
+    gap: 6px;
   }
 
   .control-label {
@@ -522,24 +555,90 @@
     white-space: nowrap;
   }
 
-  .control-value {
+  .control-val-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+
+  .control-num {
+    width: 50px;
+    height: 24px;
+    padding: 0 5px;
+    text-align: right;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--vp-blue);
+    background: #ffffff;
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+    outline: none;
+  }
+
+  .control-num:focus {
+    border-color: var(--vp-blue);
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18);
+  }
+
+  .control-unit {
     font-family: var(--font-mono);
     font-size: 10.5px;
+    font-weight: 600;
+    color: var(--text-light);
+    min-width: 14px;
+  }
+
+  .control-value {
+    font-family: var(--font-mono);
+    font-size: 11px;
     font-weight: 700;
+    font-variant-numeric: tabular-nums;
     color: var(--vp-blue);
     background: var(--vp-blue-soft);
-    padding: 1px 5px;
+    padding: 2px 6px;
     border-radius: 5px;
     white-space: nowrap;
   }
 
   input[type="range"] {
     width: 100%;
-    height: 4px;
+    height: 6px;
     border-radius: 99px;
-    background: #e2e8f0;
+    background: #cbd5e1;
     outline: none;
     accent-color: var(--vp-blue);
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--vp-blue);
+    border: 2px solid #ffffff;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.28);
+    cursor: pointer;
+    transition: transform 0.12s ease;
+  }
+
+  input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.12);
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--vp-blue);
+    border: 2px solid #ffffff;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.28);
     cursor: pointer;
   }
 
@@ -603,37 +702,50 @@
   }
 
   .layer-slider-box {
-    min-width: 155px;
-    flex: 0 1 180px;
+    min-width: 175px;
+    flex: 0 1 215px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 7px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
   }
 
   .unfold-row {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
   }
 
   .toggles-inline {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
     flex: 1;
   }
 
   .toggle-item {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 4px 8px;
-    border-radius: 6px;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 7px;
     background: var(--bg-subtle);
     border: 1px solid var(--border);
     cursor: pointer;
     user-select: none;
-    font-size: 11px;
-    font-weight: 500;
+    font-size: 11.5px;
+    font-weight: 600;
     white-space: nowrap;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .toggle-item:hover {
+    border-color: #93c5fd;
+    background: #ffffff;
   }
 
   .toggle-item.highlight {
@@ -645,8 +757,8 @@
 
   .toggle-item input {
     accent-color: var(--vp-blue);
-    width: 13px;
-    height: 13px;
+    width: 14px;
+    height: 14px;
     cursor: pointer;
     flex-shrink: 0;
   }
@@ -720,13 +832,13 @@
   }
 
   /* Responsive Breakpoints */
-  @media (max-width: 960px) {
+  @media (max-width: 1020px) {
     .sliders-strip {
-      grid-template-columns: repeat(3, minmax(95px, 1fr));
-      gap: 7px;
+      grid-template-columns: repeat(3, minmax(135px, 1fr));
+      gap: 8px;
     }
     .dock-body {
-      max-height: 135px;
+      max-height: 210px;
     }
   }
 
@@ -741,10 +853,17 @@
       display: none;
     }
     .sliders-strip {
-      grid-template-columns: repeat(2, minmax(95px, 1fr));
+      grid-template-columns: repeat(2, minmax(130px, 1fr));
+      gap: 8px;
     }
     .dock-body {
-      max-height: 145px;
+      max-height: 195px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .sliders-strip {
+      grid-template-columns: 1fr;
     }
   }
 </style>
@@ -871,41 +990,61 @@
       </div>
 
       <div class="dock-body" id="dockBody">
-        <!-- Tab 1: Compact Single-Row Sliders -->
+        <!-- Tab 1: Spacious Card-Based Sliders with Manual Numeric Entry -->
         <div class="dock-pane active" id="pane-sliders">
           <div class="sliders-strip">
             <div class="control-row">
               <div class="control-header">
-                <span class="control-label">True Length</span>
-                <span class="control-value" id="valTL">80 mm</span>
+                <label class="control-label" for="sliderTL">True Length</label>
+                <div class="control-val-group">
+                  <input type="number" class="control-num" id="numTL" min="30" max="120" step="1" value="80" aria-label="True Length mm" />
+                  <span class="control-unit">mm</span>
+                  <span class="control-value" id="valTL" style="display:none;">80 mm</span>
+                </div>
               </div>
               <input type="range" id="sliderTL" min="30" max="120" step="1" value="80" />
             </div>
             <div class="control-row">
               <div class="control-header">
-                <span class="control-label">∠ HP (θ)</span>
-                <span class="control-value" id="valTheta">30°</span>
+                <label class="control-label" for="sliderTheta">∠ HP (θ)</label>
+                <div class="control-val-group">
+                  <input type="number" class="control-num" id="numTheta" min="0" max="90" step="1" value="30" aria-label="Angle to HP degrees" />
+                  <span class="control-unit">°</span>
+                  <span class="control-value" id="valTheta" style="display:none;">30°</span>
+                </div>
               </div>
               <input type="range" id="sliderTheta" min="0" max="90" step="1" value="30" />
             </div>
             <div class="control-row">
               <div class="control-header">
-                <span class="control-label">∠ VP (φ)</span>
-                <span class="control-value" id="valPhi">45°</span>
+                <label class="control-label" for="sliderPhi">∠ VP (φ)</label>
+                <div class="control-val-group">
+                  <input type="number" class="control-num" id="numPhi" min="0" max="90" step="1" value="45" aria-label="Angle to VP degrees" />
+                  <span class="control-unit">°</span>
+                  <span class="control-value" id="valPhi" style="display:none;">45°</span>
+                </div>
               </div>
               <input type="range" id="sliderPhi" min="0" max="90" step="1" value="45" />
             </div>
             <div class="control-row">
               <div class="control-header">
-                <span class="control-label">h<sub>A</sub> (↑HP)</span>
-                <span class="control-value" id="valHA">20</span>
+                <label class="control-label" for="sliderHA">h<sub>A</sub> (↑ HP)</label>
+                <div class="control-val-group">
+                  <input type="number" class="control-num" id="numHA" min="0" max="60" step="1" value="20" aria-label="Height of A above HP mm" />
+                  <span class="control-unit">mm</span>
+                  <span class="control-value" id="valHA" style="display:none;">20</span>
+                </div>
               </div>
               <input type="range" id="sliderHA" min="0" max="60" step="1" value="20" />
             </div>
             <div class="control-row">
               <div class="control-header">
-                <span class="control-label">d<sub>A</sub> (→VP)</span>
-                <span class="control-value" id="valDA">25</span>
+                <label class="control-label" for="sliderDA">d<sub>A</sub> (→ VP)</label>
+                <div class="control-val-group">
+                  <input type="number" class="control-num" id="numDA" min="0" max="60" step="1" value="25" aria-label="Distance of A in front of VP mm" />
+                  <span class="control-unit">mm</span>
+                  <span class="control-value" id="valDA" style="display:none;">25</span>
+                </div>
               </div>
               <input type="range" id="sliderDA" min="0" max="60" step="1" value="25" />
             </div>
@@ -2080,14 +2219,19 @@
 
   function syncSlidersFromState() {
     document.getElementById("sliderTL").value = state.TL;
+    document.getElementById("numTL").value = state.TL;
     document.getElementById("valTL").textContent = `${state.TL} mm`;
     document.getElementById("sliderTheta").value = state.theta;
+    document.getElementById("numTheta").value = state.theta;
     document.getElementById("valTheta").textContent = `${state.theta}°`;
     document.getElementById("sliderPhi").value = state.phi;
+    document.getElementById("numPhi").value = state.phi;
     document.getElementById("valPhi").textContent = `${state.phi}°`;
     document.getElementById("sliderHA").value = state.hA;
+    document.getElementById("numHA").value = state.hA;
     document.getElementById("valHA").textContent = `${state.hA}`;
     document.getElementById("sliderDA").value = state.dA;
+    document.getElementById("numDA").value = state.dA;
     document.getElementById("valDA").textContent = `${state.dA}`;
   }
 
@@ -2199,8 +2343,54 @@
     syncSlidersFromState();
     drawAll();
   });
+  const clampNum = (val, min, max) => Math.max(min, Math.min(max, Math.round(val)));
+
   document.getElementById("sliderDA").addEventListener("input", (e) => {
     state.dA = +e.target.value;
+    syncSlidersFromState();
+    drawAll();
+  });
+
+  // Synced Numeric Inputs
+  document.getElementById("numTL").addEventListener("change", (e) => {
+    const v = Number(e.target.value);
+    if (!Number.isNaN(v)) state.TL = clampNum(v, 30, 120);
+    syncSlidersFromState();
+    drawAll();
+  });
+  document.getElementById("numTheta").addEventListener("change", (e) => {
+    const v = Number(e.target.value);
+    if (!Number.isNaN(v)) {
+      state.theta = clampNum(v, 0, 90);
+      if (state.theta + state.phi > 90) {
+        state.phi = 90 - state.theta;
+        flashConstraintBadge();
+      }
+    }
+    syncSlidersFromState();
+    drawAll();
+  });
+  document.getElementById("numPhi").addEventListener("change", (e) => {
+    const v = Number(e.target.value);
+    if (!Number.isNaN(v)) {
+      state.phi = clampNum(v, 0, 90);
+      if (state.theta + state.phi > 90) {
+        state.theta = 90 - state.phi;
+        flashConstraintBadge();
+      }
+    }
+    syncSlidersFromState();
+    drawAll();
+  });
+  document.getElementById("numHA").addEventListener("change", (e) => {
+    const v = Number(e.target.value);
+    if (!Number.isNaN(v)) state.hA = clampNum(v, 0, 60);
+    syncSlidersFromState();
+    drawAll();
+  });
+  document.getElementById("numDA").addEventListener("change", (e) => {
+    const v = Number(e.target.value);
+    if (!Number.isNaN(v)) state.dA = clampNum(v, 0, 60);
     syncSlidersFromState();
     drawAll();
   });

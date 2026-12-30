@@ -183,11 +183,16 @@
       display: grid;
       grid-template-columns: 1.52fr 1fr;
       gap: 8px;
-      padding: 8px 42px 112px 8px;
+      padding: 8px;
       min-height: 0;
       width: 100%;
       max-width: 1700px;
       margin: 0 auto;
+      transition: padding-right 0.15s ease;
+    }
+
+    .workspace.has-scroll {
+      padding-right: 44px;
     }
 
     .workspace.mode-2d { grid-template-columns: 1fr; }
@@ -203,7 +208,7 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      min-height: 440px;
+      min-height: 300px;
     }
 
     .pane-header {
@@ -277,7 +282,7 @@
       position: relative;
       flex: 1 1 auto;
       width: 100%;
-      min-height: 360px;
+      min-height: 220px;
       overflow: hidden;
       cursor: grab;
       user-select: none;
@@ -400,51 +405,41 @@
     }
 
     /* =========================================================================
-       HIGH-VISIBILITY BOTTOM CONTROL DOCK (Easy-to-View + Manual Data Entry)
+       HIGH-VISIBILITY NON-OVERLAPPING BOTTOM CONTROL DOCK
        ========================================================================= */
     .bottom-dock {
-      position: fixed;
-      left: 8px;
-      right: 44px;
-      bottom: 6px;
-      z-index: 40;
-      max-width: 1540px;
-      margin: 0 auto;
-      background: linear-gradient(135deg, rgba(15, 23, 42, 0.97) 0%, rgba(23, 27, 64, 0.96) 55%, rgba(12, 32, 48, 0.97) 100%);
-      backdrop-filter: blur(10px);
+      position: relative;
+      flex-shrink: 0;
+      width: calc(100% - 16px);
+      max-width: 1684px;
+      margin: 0 auto 8px auto;
+      z-index: 25;
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.98) 0%, rgba(23, 27, 64, 0.97) 55%, rgba(12, 32, 48, 0.98) 100%);
       color: #f8fafc;
-      border: 1.5px solid rgba(99, 102, 241, 0.48);
-      border-radius: 13px;
-      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-      padding: 6px 8px;
+      border: 1.5px solid rgba(99, 102, 241, 0.45);
+      border-radius: 12px;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      padding: 8px 10px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      transition: transform 0.2s ease, opacity 0.2s ease;
+      gap: 7px;
+      transition: opacity 0.2s ease;
     }
 
     .bottom-dock.hidden {
-      transform: translateY(135%);
-      opacity: 0;
-      pointer-events: none;
+      display: none;
     }
 
     .dock-row {
       display: flex;
-      flex-wrap: nowrap;
+      flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      overflow-x: auto;
-      scrollbar-width: none;
-      -ms-overflow-style: none;
-      padding-bottom: 1px;
+      justify-content: flex-start;
+      gap: 7px;
     }
 
-    .dock-row::-webkit-scrollbar { display: none; }
-
     .dock-row.secondary {
-      padding-top: 5px;
+      padding-top: 7px;
       border-top: 1px solid rgba(148, 163, 184, 0.22);
     }
 
@@ -473,8 +468,9 @@
 
     .dock-group {
       display: inline-flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       flex-shrink: 0;
     }
 
@@ -482,12 +478,12 @@
     .dock-chip {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       border-radius: 8px;
-      padding: 3px 7px;
-      border: 1px solid rgba(148, 163, 184, 0.32);
-      background: rgba(30, 41, 59, 0.9);
-      height: 32px;
+      padding: 4px 8px;
+      border: 1px solid rgba(148, 163, 184, 0.34);
+      background: rgba(30, 41, 59, 0.92);
+      min-height: 36px;
       flex-shrink: 0;
     }
 
@@ -598,8 +594,8 @@
     .ang-step-btn:active { transform: scale(0.92); }
 
     .angle-slider {
-      width: 64px;
-      height: 16px;
+      width: 78px;
+      height: 18px;
       accent-color: #38bdf8;
       cursor: pointer;
       margin: 0;
@@ -608,8 +604,8 @@
     .angle-slider.vp { accent-color: #c084fc; }
 
     .mini-slider {
-      width: 58px;
-      height: 16px;
+      width: 68px;
+      height: 18px;
       cursor: pointer;
       margin: 0;
     }
@@ -1042,14 +1038,17 @@
     @media (max-width: 960px) {
       .workspace {
         grid-template-columns: 1fr;
-        padding: 6px 40px 124px 6px;
+        padding: 6px;
       }
-      .canvas-pane { min-height: 360px; }
-      .stage-box { min-height: 295px; }
+      .workspace.has-scroll {
+        padding-right: 40px;
+      }
+      .canvas-pane { min-height: 320px; }
+      .stage-box { min-height: 250px; }
       .stage-desc { display: none; }
-      .angle-slider { width: 52px; }
-      .mini-slider { width: 46px; }
-      .angle-num { width: 42px; }
+      .angle-slider { width: 62px; }
+      .mini-slider { width: 54px; }
+      .angle-num { width: 44px; }
     }
   </style>
 </head>
@@ -3126,6 +3125,7 @@
       state.dockVisible = show;
       document.getElementById('bottomDock').classList.toggle('hidden', !show);
       document.getElementById('dockRestorePill').classList.toggle('visible', !show);
+      requestAnimationFrame(() => { resizeAllCanvases(); drawNow(); updateScrollRail(); });
     }
 
     function openSetupDrawer() {
@@ -3509,15 +3509,21 @@
     }
 
     function updateScrollRail() {
+      const rail = document.getElementById('pageScrollRail');
+      const ws = document.getElementById('workspace');
       const track = document.getElementById('scrollTrack');
       const thumb = document.getElementById('scrollThumb');
       const pctEl = document.getElementById('scrollPctLabel');
       if (!track || !thumb) return;
 
       const { scrollHeight, maxScroll, scrollTop } = getPageScrollMetrics();
+      const needsRail = maxScroll > 4;
+      if (rail) rail.style.display = needsRail ? 'flex' : 'none';
+      if (ws) ws.classList.toggle('has-scroll', needsRail);
+
       const trackH = track.clientHeight || 120;
 
-      if (maxScroll <= 2) {
+      if (!needsRail) {
         thumb.style.height = `${trackH}px`;
         thumb.style.top = '0px';
         thumb.classList.add('idle');
